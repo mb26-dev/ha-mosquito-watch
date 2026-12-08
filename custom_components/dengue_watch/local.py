@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.recorder import get_instance
-from homeassistant.components.recorder.statistics import statistic_during_period
+from homeassistant.components.recorder.statistics import get_metadata, statistic_during_period
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -50,19 +50,19 @@ class LocalOutlookCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except ValueError:
             return None
 
-    def _is_intensity(self) -> bool:
-        state = self.hass.states.get(self.rain_entity)
-        if not state:
-            return False
-        unit = str(state.attributes.get("unit_of_measurement") or "")
-        return state.attributes.get("device_class") == "precipitation_intensity" or unit.endswith("/h") or unit.endswith("/d")
-
     async def _rain(self, start: datetime, end: datetime) -> float | None:
-        if self._is_intensity():
-            # a rate in mm/h: the mean over the period times its hours is the amount
-            mean = await self._stat(self.rain_entity, start, end, "mean")
-            return None if mean is None else mean * (end - start).total_seconds() / 3600
-        return await self._stat(self.rain_entity, start, end, "change")
+        # an amount (total / total_increasing) has a sum, so "change" is the rain in the period;
+        # a rate in mm/h only has a mean, and the mean times the hours is the amount.
+        # Asking the statistics instead of the state also works while the sensor is still loading.
+        meta = await get_instance(self.hass).async_add_executor_job(
+            lambda: get_metadata(self.hass, statistic_ids={self.rain_entity})
+        )
+        if not meta:
+            return None
+        if meta[self.rain_entity][1].get("has_sum"):
+            return await self._stat(self.rain_entity, start, end, "change")
+        mean = await self._stat(self.rain_entity, start, end, "mean")
+        return None if mean is None else mean * (end - start).total_seconds() / 3600
 
     async def _mean(self, entity_id: str | None, start: datetime, end: datetime) -> float | None:
         if not entity_id:
