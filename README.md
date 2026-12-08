@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5?logo=homeassistantcommunitystore&logoColor=white" alt="HACS Custom"></a>
+  <a href="https://github.com/hacs/integration"><img src=".github/badge-hacs.svg" alt="HACS Custom"></a>
   <a href="https://github.com/mb26-dev/ha-dengue-watch/releases"><img src=".github/badge-release.svg" alt="Release v0.2.1"></a>
-  <img src="https://img.shields.io/badge/Home%20Assistant-2024.8%2B-18BCF2?logo=homeassistant&logoColor=white" alt="Home Assistant">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License MIT"></a>
-  <a href="https://ko-fi.com/mb26dev"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white" alt="Ko-fi"></a>
+  <img src=".github/badge-ha.svg" alt="Home Assistant 2024.8+">
+  <a href="LICENSE"><img src=".github/badge-license.svg" alt="License MIT"></a>
+  <a href="https://ko-fi.com/mb26dev"><img src=".github/badge-kofi.svg" alt="Ko-fi"></a>
 </p>
 
 <p align="center"><img src="docs/images/card.png" alt="Mosquito Watch card" width="820"></p>
