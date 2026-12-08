@@ -70,7 +70,7 @@
     },
     "binary_sensor": {
       "alert": {
-        "name": "Mosquito alert"
+        "name": "Alert"
       }
     }
   },

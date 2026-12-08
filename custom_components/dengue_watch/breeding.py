@@ -8,7 +8,7 @@ and humid air keeps the adults alive longer.
 The outlook looks at the last 14 days and scores three factors from 0 to 1:
 
 * rain: the last 7 days (larvae now, adults next week) and the 7 days before (adults now)
-  count equally; 40 mm a week on that weighted sum is full breeding pressure
+  count equally; 60 mm a week on that weighted sum is full breeding pressure
 * temperature: mean of the last 7 days, best between 25 and 31 deg C, nothing below
   18 or above 36 deg C
 * humidity: mean of the last 7 days, from 40 % (nothing) to 75 % (full)
@@ -27,7 +27,7 @@ OUTLOOK_HIGH = "high"
 OUTLOOK_LEVELS = [OUTLOOK_LOW, OUTLOOK_MODERATE, OUTLOOK_HIGH]
 
 WEIGHTS = {"rain": 0.5, "temperature": 0.3, "humidity": 0.2}
-RAIN_FULL_MM = 40.0
+RAIN_FULL_MM = 60.0
 MODERATE_FROM = 30
 HIGH_FROM = 60
 

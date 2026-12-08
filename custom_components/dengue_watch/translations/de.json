@@ -70,7 +70,7 @@
     },
     "binary_sensor": {
       "alert": {
-        "name": "Mückenalarm"
+        "name": "Alarm"
       }
     }
   },

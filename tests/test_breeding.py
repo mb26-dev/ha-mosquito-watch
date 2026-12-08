@@ -20,13 +20,13 @@ def test_factors():
     assert br.humidity_factor(30) == 0.0
     assert br.humidity_factor(85) == 1.0
     assert br.rain_factor(0, 0) == 0.0
-    assert br.rain_factor(40, 40) == 1.0
-    assert br.rain_factor(80, 0) == 1.0
-    assert br.rain_factor(-3, 20) == 0.25
+    assert br.rain_factor(60, 60) == 1.0
+    assert br.rain_factor(120, 0) == 1.0
+    assert round(br.rain_factor(-3, 30), 2) == 0.25
 
 
 def test_outlook_levels():
-    wet = br.outlook(60, 45, 28, 85)
+    wet = br.outlook(90, 60, 28, 85)
     assert wet.score == 100 and wet.level == "high"
     dry = br.outlook(0, 0, 28, 85)
     assert dry.score == 50 and dry.level == "moderate"
@@ -36,9 +36,9 @@ def test_outlook_levels():
 
 def test_outlook_missing_values():
     assert br.outlook(None, 10, 28, 80) is None
-    only_rain = br.outlook(20, 20, None, None)
+    only_rain = br.outlook(30, 30, None, None)
     assert only_rain.score == 50 and set(only_rain.factors) == {"rain"}
-    no_hum = br.outlook(40, 40, 28, None)
+    no_hum = br.outlook(60, 60, 28, None)
     assert no_hum.score == 100 and "humidity" not in no_hum.factors
 
 

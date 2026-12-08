@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src=".github/badge-hacs.svg" alt="HACS Custom"></a>
-  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src=".github/badge-release.svg" alt="Release v0.2.2"></a>
+  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src=".github/badge-release.svg" alt="Release v0.3.0"></a>
   <img src=".github/badge-ha.svg" alt="Home Assistant 2024.8+">
   <a href="LICENSE"><img src=".github/badge-license.svg" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src=".github/badge-kofi.svg" alt="Ko-fi"></a>
@@ -31,6 +31,8 @@ Mosquito apps and weather cards can tell you when conditions favour mosquitoes. 
 - **Four mosquito-borne diseases:** dengue (dengue fever, DHF and DSS together), malaria, chikungunya and Zika.
 - **Any set of provinces**, picked in the UI. Setup preselects your province and its neighbours (within about 110 km of the Home Assistant location); change them any time under *Configure*.
 - **Level per province and disease:** *below normal*, *normal*, *elevated* or *high* - the last 4 complete weeks against the 5-year median of the same weeks.
+- **Local breeding outlook:** the case counts are two to three weeks old when they arrive. Your own rain, temperature and humidity sensors show earlier whether more mosquitoes are on the way: `low`, `moderate` or `high`, with a score from 0 to 100.
+- **Province alerts and an event for automations:** a binary sensor per province that is on while any disease is elevated (or high, your choice), and the event `dengue_watch_level_changed` whenever a level moves.
 - **Mosquito Watch card** included - no extra install, no YAML: a map of your provinces coloured by level, disease tabs, a detail panel with the last 12 weeks against the median, and a ranking. Click a province for its details.
 - Gentle on the DDC server: one export after another with a pause, refreshed every 6 hours, cached on disk so a restart shows the last values at once.
 - English, Thai and German.
@@ -108,6 +110,59 @@ actions:
         usually {{ state_attr('sensor.dengue_krabi_level', 'expected_last_4_weeks') }}.
         Empty standing water and use repellent.
 ```
+
+### Example: one automation for every province and disease
+
+The event `dengue_watch_level_changed` fires when a new export moves a level. Its data: `province`, `province_th`, `disease`, `disease_name`, `from_level`, `to_level`, `rising` (`true`/`false`), `cases_last_4_weeks`, `expected_last_4_weeks`, `ratio`, `entity_id`.
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: dengue_watch_level_changed
+    event_data:
+      rising: true
+conditions:
+  - condition: template
+    value_template: "{{ trigger.event.data.to_level in ['elevated', 'high'] }}"
+actions:
+  - action: notify.notify
+    data:
+      title: "{{ trigger.event.data.disease_name }} in {{ trigger.event.data.province }}"
+      message: >-
+        Now {{ trigger.event.data.to_level }}:
+        {{ trigger.event.data.cases_last_4_weeks }} cases in 4 weeks,
+        usually {{ trigger.event.data.expected_last_4_weeks }}.
+```
+
+## 🦟 Local breeding outlook
+
+The DDC numbers tell you that a virus is going around, but they describe infections from two to three weeks ago. The weather at your home tells you earlier how many mosquitoes are coming: rain fills containers and puddles, warmth shortens the cycle from egg to biting adult to about 7-10 days, and humid air keeps the adults alive longer.
+
+Open **Configure** on the integration and pick:
+
+| Option | What to choose |
+|---|---|
+| Rain sensor | A rain amount in mm (a rain gauge's total or daily sensor) or a rate in mm/h (e.g. from a weather integration) |
+| Outdoor temperature | Optional, an outdoor temperature sensor |
+| Outdoor humidity | Optional, an outdoor humidity sensor |
+| Alert from level | When the province alert switches on: *elevated* (default) or *high* |
+
+The integration reads the last 14 days of these sensors from the recorder's long-term statistics every hour, so they need a `state_class` (almost all weather sensors have one). A new *Mosquito Watch Local* device gets:
+
+| Entity | Content |
+|---|---|
+| `sensor.mosquito_breeding_outlook` | `low`, `moderate` or `high` |
+| `sensor.mosquito_breeding_score` | 0-100 % |
+
+Three factors from 0 to 1, weighted 50 / 30 / 20:
+
+- **Rain:** the last 7 days (larvae now, adults next week) and the 7 days before (adults now) count equally; 60 mm a week on that weighted sum is full breeding pressure.
+- **Temperature:** mean of the last 7 days, best from 25 to 31 °C, nothing below 18 or above 36 °C.
+- **Humidity:** mean of the last 7 days, from 40 % (nothing) to 75 % (full).
+
+From 30 the outlook is *moderate*, from 60 *high*. Without temperature or humidity the other factors share the score. The attributes show the rain totals, the means and each factor. The card shows the outlook above the map.
+
+One binary sensor per province, `binary_sensor.mosquito_alert_<province>`, is on while any of its diseases is at or above the alert level; the attribute `raised` lists which.
 
 ## 🔬 How it works
 

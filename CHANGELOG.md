@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 - 2026-12-08
+
+- **Local breeding outlook:** pick a rain sensor (mm or mm/h) and optionally outdoor temperature and humidity under *Configure*. `sensor.mosquito_breeding_outlook` (low / moderate / high) and `sensor.mosquito_breeding_score` (0-100) estimate from the last 14 days whether more mosquitoes are on the way, before it shows in the case numbers.
+- **Province alerts:** `binary_sensor.mosquito_alert_<province>` is on while any disease is elevated (or high, selectable).
+- **Event `dengue_watch_level_changed`** whenever a new export moves a level, with province, disease, old and new level and the case numbers; one automation covers every province.
+- Card: the local outlook appears above the map when it is set up.
+
 ## 0.2.2 - 2026-12-08
 
 - Repository renamed to `ha-mosquito-watch`; documentation, issue and card links point to the new address. Old links redirect.
