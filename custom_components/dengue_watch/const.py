@@ -12,6 +12,12 @@ ATTRIBUTION = (
 CONF_PROVINCE = "province"  # version 1 entries (one province, dengue only)
 CONF_PROVINCES = "provinces"
 CONF_DISEASES = "diseases"
+CONF_ALERT_LEVEL = "alert_level"
+CONF_RAIN_ENTITY = "rain_entity"
+CONF_TEMPERATURE_ENTITY = "temperature_entity"
+CONF_HUMIDITY_ENTITY = "humidity_entity"
+DEFAULT_ALERT_LEVEL = "elevated"
+EVENT_LEVEL_CHANGED = "dengue_watch_level_changed"
 
 # The DDS dashboard "Disease situation" (รายงานสถานการณ์โรค) on the DDC Tableau server.
 # View 2 is the weekly line chart with the five years before; the URL filters pick the

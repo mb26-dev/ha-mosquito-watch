@@ -12,14 +12,28 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
+from homeassistant.const import PERCENTAGE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .breeding import OUTLOOK_LEVELS
 from .const import ATTRIBUTION, DASHBOARD_URL, DISEASES, DOMAIN, NAME, PROVINCES
 from .coordinator import DengueConfigEntry, DengueCoordinator, Key
+from .local import LocalOutlookCoordinator
 from .surveillance import LEVELS, WINDOW_WEEKS, DengueStatus, week_start
+
+
+def province_device(entry: DengueConfigEntry, province: str) -> DeviceInfo:
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"{entry.entry_id}_{province.lower().replace(' ', '_')}")},
+        name=f"Mosquito Watch {province}",
+        manufacturer="Department of Disease Control (DDC), Thailand",
+        model=f"{NAME} · Report 506",
+        entry_type=DeviceEntryType.SERVICE,
+        configuration_url=DASHBOARD_URL,
+    )
 
 
 def _week_label(year: int, week: int) -> str:
@@ -94,7 +108,10 @@ SENSORS: tuple[DengueSensorDescription, ...] = (
 
 async def async_setup_entry(hass: HomeAssistant, entry: DengueConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(DengueSensor(coordinator, entry, key, desc) for key in coordinator.pairs for desc in SENSORS)
+    entities: list[SensorEntity] = [DengueSensor(coordinator, entry, key, desc) for key in coordinator.pairs for desc in SENSORS]
+    if coordinator.local is not None:
+        entities += [BreedingOutlookSensor(coordinator.local, entry), BreedingScoreSensor(coordinator.local, entry)]
+    async_add_entities(entities)
 
 
 class DengueSensor(CoordinatorEntity[DengueCoordinator], SensorEntity):
@@ -112,14 +129,7 @@ class DengueSensor(CoordinatorEntity[DengueCoordinator], SensorEntity):
         self._attr_translation_placeholders = {"disease": DISEASES[disease]["name"]}
         # predictable ids such as sensor.dengue_krabi_level or sensor.malaria_phuket_cases_last_4_weeks
         self.entity_id = f"sensor.{disease}_{slug}_{desc.suffix}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, f"{entry.entry_id}_{slug}")},
-            name=f"Mosquito Watch {province}",
-            manufacturer="Department of Disease Control (DDC), Thailand",
-            model=f"{NAME} · Report 506",
-            entry_type=DeviceEntryType.SERVICE,
-            configuration_url=DASHBOARD_URL,
-        )
+        self._attr_device_info = province_device(entry, province)
 
     @property
     def _status(self) -> DengueStatus | None:
@@ -140,3 +150,68 @@ class DengueSensor(CoordinatorEntity[DengueCoordinator], SensorEntity):
         if not st or not self.entity_description.attrs:
             return None
         return self.entity_description.attrs(st, self.coordinator, self._key)
+
+
+class _LocalSensor(CoordinatorEntity[LocalOutlookCoordinator], SensorEntity):
+    """Breeding outlook from the home's own weather sensors."""
+
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator: LocalOutlookCoordinator, entry: DengueConfigEntry, key: str) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{entry.entry_id}_local_{key}"
+        self._attr_translation_key = key
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"{entry.entry_id}_local")},
+            name="Mosquito Watch Local",
+            manufacturer="Mosquito Watch",
+            model="Breeding outlook from local weather",
+            entry_type=DeviceEntryType.SERVICE,
+        )
+
+    @property
+    def _outlook(self):
+        return (self.coordinator.data or {}).get("outlook")
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._outlook is not None
+
+
+class BreedingOutlookSensor(_LocalSensor):
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = OUTLOOK_LEVELS
+    _attr_icon = "mdi:mosquito"
+
+    def __init__(self, coordinator: LocalOutlookCoordinator, entry: DengueConfigEntry) -> None:
+        super().__init__(coordinator, entry, "breeding_outlook")
+        self.entity_id = "sensor.mosquito_breeding_outlook"
+
+    @property
+    def native_value(self) -> str | None:
+        return self._outlook.level if self._outlook else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        data = self.coordinator.data or {}
+        if not self._outlook:
+            return None
+        return {
+            "score": self._outlook.score,
+            "factors": self._outlook.factors,
+            **{k: v for k, v in data.items() if k != "outlook"},
+        }
+
+
+class BreedingScoreSensor(_LocalSensor):
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_icon = "mdi:mosquito"
+
+    def __init__(self, coordinator: LocalOutlookCoordinator, entry: DengueConfigEntry) -> None:
+        super().__init__(coordinator, entry, "breeding_score")
+        self.entity_id = "sensor.mosquito_breeding_score"
+
+    @property
+    def native_value(self) -> int | None:
+        return self._outlook.score if self._outlook else None

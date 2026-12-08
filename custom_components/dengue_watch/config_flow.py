@@ -13,7 +13,21 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import DengueApi, DengueApiError
-from .const import CENTROIDS, CONF_DISEASES, CONF_PROVINCES, DEFAULT_DISEASES, DISEASES, DOMAIN, NEARBY_KM, PROVINCES
+from .const import (
+    CENTROIDS,
+    CONF_ALERT_LEVEL,
+    CONF_DISEASES,
+    CONF_HUMIDITY_ENTITY,
+    CONF_PROVINCES,
+    CONF_RAIN_ENTITY,
+    CONF_TEMPERATURE_ENTITY,
+    DEFAULT_ALERT_LEVEL,
+    DEFAULT_DISEASES,
+    DISEASES,
+    DOMAIN,
+    NEARBY_KM,
+    PROVINCES,
+)
 from .coordinator import entry_diseases, entry_provinces
 
 
@@ -41,6 +55,30 @@ def _schema(provinces: list[str], diseases: list[str]) -> vol.Schema:
         vol.Required(CONF_DISEASES, default=diseases): selector.SelectSelector(
             selector.SelectSelectorConfig(options=dis_opts, multiple=True, mode=selector.SelectSelectorMode.LIST)),
     })
+
+
+def _options_schema(entry: ConfigEntry) -> vol.Schema:
+    base = _schema(entry_provinces(entry), entry_diseases(entry)).schema
+    opts = entry.options
+
+    def ent(key: str, device_classes: list[str]) -> tuple[vol.Optional, selector.EntitySelector]:
+        current = opts.get(key)
+        marker = vol.Optional(key, description={"suggested_value": current} if current else None)
+        return marker, selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class=device_classes))
+
+    extra = {
+        vol.Required(CONF_ALERT_LEVEL, default=opts.get(CONF_ALERT_LEVEL, DEFAULT_ALERT_LEVEL)): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=["elevated", "high"], translation_key=CONF_ALERT_LEVEL,
+                                          mode=selector.SelectSelectorMode.LIST)),
+    }
+    for key, classes in (
+        (CONF_RAIN_ENTITY, ["precipitation", "precipitation_intensity"]),
+        (CONF_TEMPERATURE_ENTITY, ["temperature"]),
+        (CONF_HUMIDITY_ENTITY, ["humidity"]),
+    ):
+        marker, sel = ent(key, classes)
+        extra[marker] = sel
+    return vol.Schema({**base, **extra})
 
 
 async def _validate(hass, provinces: list[str], diseases: list[str]) -> dict[str, str]:
@@ -92,5 +130,4 @@ class MosquitoWatchOptionsFlow(OptionsFlow):
                 errors[CONF_DISEASES] = "no_disease"
             else:
                 return self.async_create_entry(data=user_input)
-        entry = self.config_entry
-        return self.async_show_form(step_id="init", data_schema=_schema(entry_provinces(entry), entry_diseases(entry)), errors=errors)
+        return self.async_show_form(step_id="init", data_schema=_options_schema(self.config_entry), errors=errors)

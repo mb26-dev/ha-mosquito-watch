@@ -22,11 +22,15 @@
   "options": {
     "step": {
       "init": {
-        "title": "Provinces and diseases",
-        "description": "Every province and disease is one download from the DDC dashboard every 6 hours (about 10 s each).",
+        "title": "Settings",
+        "description": "Every province and disease is one download from the DDC dashboard every 6 hours (about 10 s each).\n\nThe province alert switches on when a disease reaches the alert level. For the local breeding outlook, pick a rain sensor (amount in mm or rate in mm/h) and optionally outdoor temperature and humidity; it reads their last 14 days from the recorder.",
         "data": {
           "provinces": "Provinces",
-          "diseases": "Diseases"
+          "diseases": "Diseases",
+          "alert_level": "Alert from level",
+          "rain_entity": "Rain sensor (breeding outlook)",
+          "temperature_entity": "Outdoor temperature",
+          "humidity_entity": "Outdoor humidity"
         }
       }
     },
@@ -51,6 +55,30 @@
       },
       "cases_year": {
         "name": "{disease} cases this year"
+      },
+      "breeding_outlook": {
+        "name": "Breeding outlook",
+        "state": {
+          "low": "Low",
+          "moderate": "Moderate",
+          "high": "High"
+        }
+      },
+      "breeding_score": {
+        "name": "Breeding score"
+      }
+    },
+    "binary_sensor": {
+      "alert": {
+        "name": "Mosquito alert"
+      }
+    }
+  },
+  "selector": {
+    "alert_level": {
+      "options": {
+        "elevated": "Elevated",
+        "high": "High"
       }
     }
   }

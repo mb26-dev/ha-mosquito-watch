@@ -11,6 +11,7 @@ const DIS_ORDER = ["dengue", "malaria", "chikungunya", "zika"];
 
 const I18N = {
   en: {
+    local: "Breeding outlook here", ol: { low: "low", moderate: "moderate", high: "high" }, rain7: "{r} mm rain in 7 days",
     title: "Mosquito Watch", lvl: { low: "Below normal", normal: "Normal", elevated: "Elevated", high: "High" },
     cases4: "cases in 4 weeks", usual: "usual", year: "this year", sameLast: "same time last year",
     trend: { rising: "rising", falling: "falling", steady: "steady" }, week: "Week", wk: "W",
@@ -19,6 +20,7 @@ const I18N = {
     worst: "Highest level in the region", region: "Region",
   },
   de: {
+    local: "Brut-Prognose hier", ol: { low: "niedrig", moderate: "mittel", high: "hoch" }, rain7: "{r} mm Regen in 7 Tagen",
     title: "Mosquito Watch", lvl: { low: "Unter normal", normal: "Normal", elevated: "Erhöht", high: "Hoch" },
     cases4: "Fälle in 4 Wochen", usual: "üblich", year: "dieses Jahr", sameLast: "gleicher Zeitraum Vorjahr",
     trend: { rising: "steigend", falling: "fallend", steady: "gleichbleibend" }, week: "Woche", wk: "KW",
@@ -27,6 +29,7 @@ const I18N = {
     worst: "Höchste Stufe in der Region", region: "Region",
   },
   th: {
+    local: "แนวโน้มยุงเพาะพันธุ์ในพื้นที่", ol: { low: "ต่ำ", moderate: "ปานกลาง", high: "สูง" }, rain7: "ฝน {r} มม. ใน 7 วัน",
     title: "เฝ้าระวังโรคจากยุง", lvl: { low: "ต่ำกว่าปกติ", normal: "ปกติ", elevated: "สูงกว่าปกติ", high: "สูง" },
     cases4: "ราย ใน 4 สัปดาห์", usual: "ปกติ", year: "ปีนี้", sameLast: "ช่วงเดียวกันปีก่อน",
     trend: { rising: "เพิ่มขึ้น", falling: "ลดลง", steady: "คงที่" }, week: "สัปดาห์", wk: "สัปดาห์",
@@ -85,6 +88,7 @@ function inside(pt, name) {
   }
   return false;
 }
+const OL_COLOR = { low: "#4caf50", moderate: "#ffc107", high: "#f44336" };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 class MosquitoWatchCard extends HTMLElement {
@@ -112,7 +116,9 @@ class MosquitoWatchCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     const ents = Object.values(hass.states).filter((s) => s.attributes && s.attributes.weekly_cases && s.attributes.province && s.attributes.disease);
-    const key = ents.map((s) => s.entity_id + s.last_updated).join("|") + (hass.locale && hass.locale.language);
+    const ol = hass.states[(this._config || {}).outlook_entity || "sensor.mosquito_breeding_outlook"];
+    this._ol = ol && OL_COLOR[ol.state] ? ol : null;
+    const key = ents.map((s) => s.entity_id + s.last_updated).join("|") + (this._ol ? this._ol.last_updated : "") + (hass.locale && hass.locale.language);
     if (key === this._key) return;
     this._key = key;
     this._ents = ents;
@@ -147,6 +153,15 @@ class MosquitoWatchCard extends HTMLElement {
       (m[disease] = m[disease] || {})[String(raw.province)] = { state: s.state, a, id: s.entity_id };
     }
     return m;
+  }
+
+  _localLine(T) {
+    const s = this._ol;
+    if (!s) return "";
+    const score = parseFloat(s.attributes.score);
+    const rain = parseFloat(s.attributes.rain_last_7_days);
+    const sub = Number.isFinite(rain) ? T.rain7.replace("{r}", String(Math.round(rain))) : "";
+    return `<div class="loc"><i style="background:${OL_COLOR[s.state]}"></i><span>${esc(T.local)}</span><b style="color:${OL_COLOR[s.state]}">${esc(T.ol[s.state])}${Number.isFinite(score) ? ` · ${Math.round(score)}` : ""}</b><em>${esc(sub)}</em></div>`;
   }
 
   _homeProvince(names) {
@@ -194,6 +209,7 @@ class MosquitoWatchCard extends HTMLElement {
     <div class="ttl"><b>${esc(this._config.title || T.title)}</b><span>${esc(names.map(pn).join(" · "))}</span></div>
     <div class="wk"><b>${T.wk} ${esc(wk || "–")}</b><span>${esc(wkRange)}</span></div>
   </div>
+  ${this._localLine(T)}
   <div class="tabs">${tabs}</div>
   <div class="body">
     <div class="map" style="--mh:${Number(this._config.map_height) || 320}px">${this._mapSvg(dm, names, home, pn)}</div>
@@ -315,6 +331,10 @@ ha-card { overflow: hidden; background: linear-gradient(160deg, #15161a 0%, #101
 .ttl { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ttl b { font-size: 17px; letter-spacing: .02em; color: var(--gold); }
 .ttl span { font-size: 12px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loc { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; font-size: 12.5px; }
+.loc i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.loc span { opacity: .8; }
+.loc em { margin-left: auto; font-style: normal; opacity: .6; font-size: 11.5px; }
 .wk { display: flex; flex-direction: column; align-items: flex-end; font-size: 11.5px; opacity: .8; }
 .wk b { font-size: 13px; color: #fff; }
 .tabs { display: flex; gap: 6px; margin: 12px 0 10px; flex-wrap: wrap; }

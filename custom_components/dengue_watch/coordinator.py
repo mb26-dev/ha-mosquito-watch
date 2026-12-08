@@ -16,8 +16,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .api import DengueApi, DengueApiError
-from .const import CACHE_VERSION, CONF_DISEASES, CONF_PROVINCES, DOMAIN, PROVINCES, REQUEST_GAP, UPDATE_INTERVAL
-from .surveillance import is_dense, newest_week, DengueStatus, evaluate
+from .const import CACHE_VERSION, CONF_DISEASES, CONF_PROVINCES, DISEASES, DOMAIN, EVENT_LEVEL_CHANGED, PROVINCES, REQUEST_GAP, UPDATE_INTERVAL
+from .surveillance import LEVELS, is_dense, newest_week, DengueStatus, evaluate
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,6 +52,8 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
         self._fetched: dict[Key, str] = {}
         self._task: asyncio.Task | None = None
         self.last_errors: dict[Key, str] = {}
+        self.local = None  # LocalOutlookCoordinator when a rain sensor is chosen
+        self._levels: dict[Key, str] = {}  # last level seen per pair, kept across restarts
         self.data = {}
 
     @property
@@ -65,7 +67,12 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
             if key in self.pairs:
                 self._series[key] = {int(y): {int(w): v for w, v in weeks.items()} for y, weeks in item["series"].items()}
                 self._fetched[key] = item["fetched"]
+                if item.get("level"):
+                    self._levels[key] = item["level"]
         self._evaluate_all()
+        # pairs without a stored level (first start, older cache): take the current one silently
+        for key, status in self.data.items():
+            self._levels.setdefault(key, status.level)
 
     def _evaluate_all(self) -> None:
         today = dt_util.now().date()
@@ -124,15 +131,41 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
             self._series[(province, disease)] = series
             self._fetched[(province, disease)] = dt_util.utcnow().isoformat()
             self._evaluate_all()
+            self._announce_changes()
             self.async_set_updated_data(self.data)
             # keep every finished export, so a restart in the middle of a round loses nothing
             self._store.async_delay_save(self._cache_data, 5)
         await self._save()
 
     @callback
+    def _announce_changes(self) -> None:
+        """Fire dengue_watch_level_changed for every pair whose level moved since the last export."""
+        for key, status in self.data.items():
+            old = self._levels.get(key)
+            self._levels[key] = status.level
+            if old is None or old == status.level:
+                continue
+            province, disease = key
+            rising = LEVELS.index(status.level) > LEVELS.index(old)
+            self.hass.bus.async_fire(EVENT_LEVEL_CHANGED, {
+                "province": province,
+                "province_th": PROVINCES[province],
+                "disease": disease,
+                "disease_name": DISEASES[disease]["name"],
+                "from_level": old,
+                "to_level": status.level,
+                "rising": rising,
+                "cases_last_4_weeks": int(status.cases_window),
+                "expected_last_4_weeks": status.expected_window,
+                "ratio": status.ratio,
+                "entity_id": f"sensor.{disease}_{province.lower().replace(' ', '_')}_level",
+            })
+            _LOGGER.info("%s %s: level %s -> %s", province, disease, old, status.level)
+
+    @callback
     def _cache_data(self) -> dict:
         items = [
-            {"province": p, "disease": d, "fetched": self._fetched.get((p, d)),
+            {"province": p, "disease": d, "fetched": self._fetched.get((p, d)), "level": self._levels.get((p, d)),
              "series": {str(y): {str(w): v for w, v in weeks.items()} for y, weeks in s.items()}}
             for (p, d), s in self._series.items()
         ]

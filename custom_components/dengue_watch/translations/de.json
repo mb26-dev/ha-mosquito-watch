@@ -22,11 +22,15 @@
   "options": {
     "step": {
       "init": {
-        "title": "Provinzen und Krankheiten",
-        "description": "Jede Provinz und Krankheit ist ein Abruf beim DDC-Dashboard alle 6 Stunden (je etwa 10 s).",
+        "title": "Einstellungen",
+        "description": "Jede Provinz und Krankheit ist ein Abruf beim DDC-Dashboard alle 6 Stunden (je etwa 10 s).\n\nDer Provinz-Alarm schaltet ein, sobald eine Krankheit die Alarmstufe erreicht. Für die lokale Brut-Prognose einen Regensensor wählen (Menge in mm oder Rate in mm/h), optional Außentemperatur und -feuchte; gelesen werden die letzten 14 Tage aus dem Recorder.",
         "data": {
           "provinces": "Provinzen",
-          "diseases": "Krankheiten"
+          "diseases": "Krankheiten",
+          "alert_level": "Alarm ab Stufe",
+          "rain_entity": "Regensensor (Brut-Prognose)",
+          "temperature_entity": "Außentemperatur",
+          "humidity_entity": "Außenluftfeuchte"
         }
       }
     },
@@ -51,6 +55,30 @@
       },
       "cases_year": {
         "name": "{disease} Fälle dieses Jahr"
+      },
+      "breeding_outlook": {
+        "name": "Brut-Prognose",
+        "state": {
+          "low": "Niedrig",
+          "moderate": "Mittel",
+          "high": "Hoch"
+        }
+      },
+      "breeding_score": {
+        "name": "Brut-Index"
+      }
+    },
+    "binary_sensor": {
+      "alert": {
+        "name": "Mückenalarm"
+      }
+    }
+  },
+  "selector": {
+    "alert_level": {
+      "options": {
+        "elevated": "Erhöht",
+        "high": "Hoch"
       }
     }
   }

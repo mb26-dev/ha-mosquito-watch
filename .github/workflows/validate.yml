@@ -35,3 +35,4 @@ jobs:
         with:
           python-version: "3.13"
       - run: python tests/test_surveillance.py
+      - run: python tests/test_breeding.py

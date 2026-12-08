@@ -14,12 +14,13 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CONF_DISEASES, CONF_PROVINCE, CONF_PROVINCES, DOMAIN
+from .const import CONF_DISEASES, CONF_PROVINCE, CONF_PROVINCES, CONF_RAIN_ENTITY, DOMAIN
 from .coordinator import DengueConfigEntry, DengueCoordinator
+from .local import LocalOutlookCoordinator, local_options
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 CARD_URL = f"/{DOMAIN}/mosquito-watch-card.js"
 
@@ -36,6 +37,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: DengueConfigEntry) -> bool:
     coordinator = DengueCoordinator(hass, entry)
     await coordinator.async_load_cache()
+    if local_options(entry)[CONF_RAIN_ENTITY]:
+        coordinator.local = LocalOutlookCoordinator(hass, entry)
+        # the recorder may still be loading history; a failed first try retries on the hourly schedule
+        await coordinator.local.async_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coordinator.async_start()
