@@ -1,4 +1,4 @@
-"""Dengue Watch Thailand - mosquito-borne diseases per province from the DDC surveillance (Report 506)."""
+"""Mosquito Watch Thailand - mosquito-borne diseases per province from the DDC surveillance (Report 506)."""
 
 from __future__ import annotations
 

@@ -378,6 +378,6 @@ window.customCards.push({
   name: "Mosquito Watch",
   description: "Map of dengue, malaria, chikungunya and Zika per Thai province against the 5-year median (Mosquito Watch Thailand).",
   preview: true,
-  documentationURL: "https://github.com/mb26-dev/ha-dengue-watch",
+  documentationURL: "https://github.com/mb26-dev/ha-mosquito-watch",
 });
 console.info(`%c MOSQUITO-WATCH-CARD %c ${MW_VERSION} `, "background:#ef5350;color:#fff;font-weight:700", "background:#222;color:#d4af37");

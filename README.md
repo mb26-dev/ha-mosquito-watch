@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src=".github/badge-hacs.svg" alt="HACS Custom"></a>
-  <a href="https://github.com/mb26-dev/ha-dengue-watch/releases"><img src=".github/badge-release.svg" alt="Release v0.2.1"></a>
+  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src=".github/badge-release.svg" alt="Release v0.2.2"></a>
   <img src=".github/badge-ha.svg" alt="Home Assistant 2024.8+">
   <a href="LICENSE"><img src=".github/badge-license.svg" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src=".github/badge-kofi.svg" alt="Ko-fi"></a>
@@ -21,7 +21,7 @@
 
 Mosquito apps and weather cards can tell you when conditions favour mosquitoes. They cannot tell you whether a virus is actually going around. Thailand's Department of Disease Control (DDC) collects every reported case in its **Digital Disease Surveillance** (Report 506) and publishes the numbers per province on its public dashboard. This integration reads them for the provinces you pick and answers one question per disease: **are there more cases than usual for this time of year?**
 
-*Formerly "Dengue Watch Thailand" - same repository, same integration; existing installations are migrated.*
+*Formerly "Dengue Watch Thailand" (repository `ha-dengue-watch`). The old links redirect here, and existing installations keep working: the integration still uses the internal domain `dengue_watch`, so entities and settings stay as they are.*
 
 > [!NOTE]
 > Unofficial integration, not affiliated with or endorsed by the Department of Disease Control. It reads the CSV export of the public DDS dashboard. If the DDC changes the dashboard, the integration may need an update. The numbers are reported cases and can be revised for several weeks; they are not medical advice.
@@ -41,7 +41,7 @@ Pairs with the [Tropical Weather Card](https://github.com/mb26-dev/ha-tropical-w
 
 ### HACS (recommended)
 
-[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=mb26-dev&repository=ha-dengue-watch&category=integration)
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=mb26-dev&repository=ha-mosquito-watch&category=integration)
 
 1. Open **HACS** in Home Assistant, search for **Mosquito Watch Thailand** and install it.
 2. Restart Home Assistant.
@@ -50,7 +50,7 @@ Pairs with the [Tropical Weather Card](https://github.com/mb26-dev/ha-tropical-w
 <details>
 <summary>Not showing up in HACS yet? Add it as a custom repository</summary>
 
-1. HACS → ⋮ → **Custom repositories** → add `https://github.com/mb26-dev/ha-dengue-watch`, type **Integration**.
+1. HACS → ⋮ → **Custom repositories** → add `https://github.com/mb26-dev/ha-mosquito-watch`, type **Integration**.
 2. Install **Mosquito Watch Thailand** and restart Home Assistant.
 
 </details>

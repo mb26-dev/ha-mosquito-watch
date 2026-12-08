@@ -9,10 +9,10 @@
     "frontend",
     "http"
   ],
-  "documentation": "https://github.com/mb26-dev/ha-dengue-watch",
+  "documentation": "https://github.com/mb26-dev/ha-mosquito-watch",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/mb26-dev/ha-dengue-watch/issues",
+  "issue_tracker": "https://github.com/mb26-dev/ha-mosquito-watch/issues",
   "requirements": [],
-  "version": "0.2.1"
+  "version": "0.2.2"
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 - 2026-12-08
+
+- Repository renamed to `ha-mosquito-watch`; documentation, issue and card links point to the new address. Old links redirect.
+- The integration keeps its internal domain `dengue_watch`, so existing entities, settings and automations are unchanged.
+- README: all header badges are local images.
+
 ## 0.2.1 - 2026-11-27
 
 - Card: attribute values from the sensors are forced to numbers or plain words before they go into the markup.

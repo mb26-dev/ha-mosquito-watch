@@ -1,4 +1,4 @@
-"""Config and options flow for Dengue Watch Thailand."""
+"""Config and options flow for Mosquito Watch Thailand."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ async def _validate(hass, provinces: list[str], diseases: list[str]) -> dict[str
     return {}
 
 
-class DengueWatchConfigFlow(ConfigFlow, domain=DOMAIN):
+class MosquitoWatchConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 2
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -79,10 +79,10 @@ class DengueWatchConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
-        return DengueWatchOptionsFlow()
+        return MosquitoWatchOptionsFlow()
 
 
-class DengueWatchOptionsFlow(OptionsFlow):
+class MosquitoWatchOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:

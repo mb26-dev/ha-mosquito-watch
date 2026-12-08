@@ -34,7 +34,7 @@ CACHE_VERSION = 1
 
 UPDATE_INTERVAL = timedelta(hours=6)
 REQUEST_TIMEOUT = 120  # the dashboard needs 5 - 30 s for an export
-USER_AGENT = "HomeAssistant-dengue_watch (+https://github.com/mb26-dev/ha-dengue-watch)"
+USER_AGENT = "HomeAssistant-dengue_watch (+https://github.com/mb26-dev/ha-mosquito-watch)"
 
 # English name -> name used by the DDC (Thai)
 PROVINCES: dict[str, str] = {
