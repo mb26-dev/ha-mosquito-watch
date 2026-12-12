@@ -25,8 +25,6 @@
 
 Mosquito apps and weather cards can tell you when conditions favour mosquitoes. They cannot tell you whether a virus is actually going around. National health authorities count every reported case, and several of them publish the numbers per region. This integration reads them for the regions you pick and answers one question per disease: **are there more cases than usual for this time of year?**
 
-*Formerly "Mosquito Watch Thailand" and "Dengue Watch Thailand". Existing installations keep working: the integration still uses the internal domain `dengue_watch`, Thai entries are migrated and keep their entity ids.*
-
 > [!NOTE]
 > Unofficial integration, not affiliated with or endorsed by any of the health authorities or projects below. It reads their public data; if a source changes its format, the integration may need an update. The numbers are reported cases and can be revised for several weeks; they are not medical advice.
 

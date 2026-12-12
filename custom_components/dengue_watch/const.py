@@ -1,4 +1,4 @@
-"""Constants for Mosquito Watch (formerly Mosquito Watch Thailand / Dengue Watch Thailand)."""
+"""Constants for Mosquito Watch."""
 
 from datetime import timedelta
 
