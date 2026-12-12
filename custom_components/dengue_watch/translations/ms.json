@@ -1,0 +1,100 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mosquito Watch",
+        "description": "Kes mingguan penyakit bawaan nyamuk mengikut kawasan daripada pengawasan penyakit kebangsaan, dibandingkan dengan tahun-tahun sebelumnya. Pilih negara sumber data. Integrasi tidak rasmi, tiada kaitan dengan mana-mana pihak berkuasa kesihatan.",
+        "data": {
+          "country": "Negara dan sumber"
+        }
+      },
+      "state": {
+        "title": "Brazil: negeri",
+        "description": "InfoDengue menerbitkan setiap perbandaran. Pilih negeri dahulu; langkah seterusnya menyenaraikan perbandarannya, yang berhampiran rumah anda sudah dipilih.",
+        "data": {
+          "area": "Negeri"
+        }
+      },
+      "regions": {
+        "title": "Mosquito Watch {country}",
+        "description": "Sumber: {source}.\n\nKawasan di sekitar rumah anda sudah dipilih; tukar bila-bila masa di *Konfigurasi*. Setiap kawasan dan penyakit ialah satu permintaan setiap 6 jam.",
+        "data": {
+          "regions": "Kawasan",
+          "diseases": "Penyakit"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Sumber data tidak dapat dicapai. Cuba lagi nanti.",
+      "no_region": "Pilih sekurang-kurangnya satu kawasan.",
+      "no_disease": "Pilih sekurang-kurangnya satu penyakit."
+    },
+    "abort": {
+      "already_configured": "Kawasan ini sudah ditetapkan.",
+      "cannot_connect": "Sumber data tidak dapat dicapai. Cuba lagi nanti."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tetapan",
+        "description": "Sumber: {source}.\n\nAmaran kawasan dihidupkan apabila sesuatu penyakit mencapai tahap amaran. Untuk ramalan pembiakan setempat, pilih sensor hujan (jumlah dalam mm atau kadar dalam mm/j) dan, jika mahu, suhu serta kelembapan luar; data 14 hari terakhir dibaca daripada perakam.",
+        "data": {
+          "regions": "Kawasan",
+          "diseases": "Penyakit",
+          "alert_level": "Amaran mulai tahap",
+          "rain_entity": "Sensor hujan (ramalan pembiakan)",
+          "temperature_entity": "Suhu luar",
+          "humidity_entity": "Kelembapan luar"
+        }
+      }
+    },
+    "error": {
+      "no_region": "Pilih sekurang-kurangnya satu kawasan.",
+      "no_disease": "Pilih sekurang-kurangnya satu penyakit."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "level": {
+        "name": "Tahap {disease}",
+        "state": {
+          "low": "Bawah normal",
+          "normal": "Normal",
+          "elevated": "Meningkat",
+          "high": "Tinggi"
+        }
+      },
+      "cases_4_weeks": {
+        "name": "Kes {disease} 4 minggu lalu"
+      },
+      "cases_year": {
+        "name": "Kes {disease} tahun ini"
+      },
+      "breeding_outlook": {
+        "name": "Ramalan pembiakan",
+        "state": {
+          "low": "Rendah",
+          "moderate": "Sederhana",
+          "high": "Tinggi"
+        }
+      },
+      "breeding_score": {
+        "name": "Skor pembiakan"
+      }
+    },
+    "binary_sensor": {
+      "alert": {
+        "name": "Amaran"
+      }
+    }
+  },
+  "selector": {
+    "alert_level": {
+      "options": {
+        "elevated": "Meningkat",
+        "high": "Tinggi"
+      }
+    }
+  }
+}

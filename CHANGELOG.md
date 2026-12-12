@@ -11,6 +11,7 @@ Mosquito Watch Thailand is now **Mosquito Watch** and covers four countries.
 - The card loads the region outlines from the integration and switches between countries; regions without enough history show *collecting data*.
 - New attributes: `country`, `region`, `region_name`, `region_local`, `baseline`, `week_system`, `source_name`; Brazil adds `source_alert` and `rt`.
 - The event `dengue_watch_level_changed` carries `country`, `region` and `region_name`.
+- New languages for the new countries: Portuguese (Brazil), Malay and Spanish, in setup, entities and card.
 - Thai entries are migrated: same entity ids, unique ids and cache. `province` and `province_th` attributes stay.
 
 ## 0.3.0 - 2026-12-08

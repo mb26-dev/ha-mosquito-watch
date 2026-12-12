@@ -1,0 +1,100 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mosquito Watch",
+        "description": "Casos semanais de doenças transmitidas por mosquitos por região, da vigilância nacional de doenças, comparados com os anos anteriores. Escolha o país da fonte. Integração não oficial, sem vínculo com nenhuma autoridade de saúde.",
+        "data": {
+          "country": "País e fonte"
+        }
+      },
+      "state": {
+        "title": "Brasil: estado",
+        "description": "O InfoDengue publica todos os municípios. Escolha primeiro o estado; o próximo passo lista os municípios, com os próximos à sua casa já selecionados.",
+        "data": {
+          "area": "Estado"
+        }
+      },
+      "regions": {
+        "title": "Mosquito Watch {country}",
+        "description": "Fonte: {source}.\n\nAs regiões próximas à sua casa já vêm selecionadas; altere quando quiser em *Configurar*. Cada região e doença é uma consulta a cada 6 horas.",
+        "data": {
+          "regions": "Regiões",
+          "diseases": "Doenças"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "A fonte de dados não está acessível. Tente novamente mais tarde.",
+      "no_region": "Escolha pelo menos uma região.",
+      "no_disease": "Escolha pelo menos uma doença."
+    },
+    "abort": {
+      "already_configured": "Essas regiões já estão configuradas.",
+      "cannot_connect": "A fonte de dados não está acessível. Tente novamente mais tarde."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configurações",
+        "description": "Fonte: {source}.\n\nO alerta da região liga quando uma doença atinge o nível de alerta. Para a previsão local de criadouros, escolha um sensor de chuva (quantidade em mm ou taxa em mm/h) e, opcionalmente, temperatura e umidade externas; são lidos os últimos 14 dias do gravador.",
+        "data": {
+          "regions": "Regiões",
+          "diseases": "Doenças",
+          "alert_level": "Alerta a partir do nível",
+          "rain_entity": "Sensor de chuva (previsão de criadouros)",
+          "temperature_entity": "Temperatura externa",
+          "humidity_entity": "Umidade externa"
+        }
+      }
+    },
+    "error": {
+      "no_region": "Escolha pelo menos uma região.",
+      "no_disease": "Escolha pelo menos uma doença."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "level": {
+        "name": "{disease} nível",
+        "state": {
+          "low": "Abaixo do normal",
+          "normal": "Normal",
+          "elevated": "Elevado",
+          "high": "Alto"
+        }
+      },
+      "cases_4_weeks": {
+        "name": "{disease} casos últimas 4 semanas"
+      },
+      "cases_year": {
+        "name": "{disease} casos este ano"
+      },
+      "breeding_outlook": {
+        "name": "Previsão de criadouros",
+        "state": {
+          "low": "Baixa",
+          "moderate": "Moderada",
+          "high": "Alta"
+        }
+      },
+      "breeding_score": {
+        "name": "Índice de criadouros"
+      }
+    },
+    "binary_sensor": {
+      "alert": {
+        "name": "Alerta"
+      }
+    }
+  },
+  "selector": {
+    "alert_level": {
+      "options": {
+        "elevated": "Elevado",
+        "high": "Alto"
+      }
+    }
+  }
+}

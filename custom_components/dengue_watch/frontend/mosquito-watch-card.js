@@ -44,11 +44,47 @@ const I18N = {
     worst: "ระดับสูงสุดในภูมิภาค", region: "ภูมิภาค", mapLoading: "กำลังโหลดแผนที่…", mapNone: "ไม่มีแผนที่สำหรับแหล่งข้อมูลนี้",
     country: { TH: "ไทย", BR: "บราซิล", MY: "มาเลเซีย", US: "สหรัฐอเมริกา" },
   },
+  pt: {
+    local: "Previsão de criadouros aqui", ol: { low: "baixa", moderate: "moderada", high: "alta" }, rain7: "{r} mm de chuva em 7 dias",
+    title: "Mosquito Watch", lvl: { low: "Abaixo do normal", normal: "Normal", elevated: "Elevado", high: "Alto", unknown: "Coletando dados" },
+    cases4: "casos em 4 semanas", soFar: "casos registrados até agora", usual: "usual", year: "este ano", sameLast: "mesmo período do ano passado",
+    trend: { rising: "subindo", falling: "caindo", steady: "estável" }, week: "Semana", wk: "SE",
+    weeks12: "Últimas 12 semanas", median: "Mediana de 5 anos", medianN: "Mediana de {n} anos", recent: "semanas anteriores",
+    cases: "casos", none: "Nenhum sensor encontrado - adicione a integração Mosquito Watch.",
+    loading: "Carregando dados de vigilância…", home: "Casa", collecting: "O histórico ainda está sendo coletado",
+    worst: "Nível mais alto na região", region: "Região", mapLoading: "Carregando mapa…", mapNone: "Sem mapa para esta fonte",
+    country: { TH: "Tailândia", BR: "Brasil", MY: "Malásia", US: "Estados Unidos" },
+  },
+  ms: {
+    local: "Ramalan pembiakan di sini", ol: { low: "rendah", moderate: "sederhana", high: "tinggi" }, rain7: "{r} mm hujan dalam 7 hari",
+    title: "Mosquito Watch", lvl: { low: "Bawah normal", normal: "Normal", elevated: "Meningkat", high: "Tinggi", unknown: "Mengumpul data" },
+    cases4: "kes dalam 4 minggu", soFar: "kes direkodkan setakat ini", usual: "biasa", year: "tahun ini", sameLast: "tempoh sama tahun lepas",
+    trend: { rising: "meningkat", falling: "menurun", steady: "stabil" }, week: "Minggu", wk: "M",
+    weeks12: "12 minggu lalu", median: "Median 5 tahun", medianN: "Median {n} tahun", recent: "minggu sebelumnya",
+    cases: "kes", none: "Tiada sensor ditemui - tambah integrasi Mosquito Watch.",
+    loading: "Memuatkan data pengawasan…", home: "Rumah", collecting: "Sejarah masih dikumpul",
+    worst: "Tahap tertinggi di kawasan", region: "Kawasan", mapLoading: "Memuatkan peta…", mapNone: "Tiada peta untuk sumber ini",
+    country: { TH: "Thailand", BR: "Brazil", MY: "Malaysia", US: "Amerika Syarikat" },
+  },
+  es: {
+    local: "Pronóstico de criaderos aquí", ol: { low: "bajo", moderate: "moderado", high: "alto" }, rain7: "{r} mm de lluvia en 7 días",
+    title: "Mosquito Watch", lvl: { low: "Por debajo de lo normal", normal: "Normal", elevated: "Elevado", high: "Alto", unknown: "Recopilando datos" },
+    cases4: "casos en 4 semanas", soFar: "casos registrados hasta ahora", usual: "habitual", year: "este año", sameLast: "mismo período del año pasado",
+    trend: { rising: "en aumento", falling: "en descenso", steady: "estable" }, week: "Semana", wk: "SE",
+    weeks12: "Últimas 12 semanas", median: "Mediana de 5 años", medianN: "Mediana de {n} años", recent: "semanas anteriores",
+    cases: "casos", none: "No se encontraron sensores - añade la integración Mosquito Watch.",
+    loading: "Cargando datos de vigilancia…", home: "Casa", collecting: "El historial aún se está recopilando",
+    worst: "Nivel más alto en la región", region: "Región", mapLoading: "Cargando mapa…", mapNone: "Sin mapa para esta fuente",
+    country: { TH: "Tailandia", BR: "Brasil", MY: "Malasia", US: "Estados Unidos" },
+  },
 };
 const DIS_NAME = {
   en: { dengue: "Dengue", malaria: "Malaria", chikungunya: "Chikungunya", zika: "Zika" },
   de: { dengue: "Dengue", malaria: "Malaria", chikungunya: "Chikungunya", zika: "Zika" },
   th: { dengue: "ไข้เลือดออก", malaria: "มาลาเรีย", chikungunya: "ชิคุนกุนยา", zika: "ซิกา" },
+  pt: { dengue: "Dengue", malaria: "Malária", chikungunya: "Chikungunya", zika: "Zika" },
+  ms: { dengue: "Denggi", malaria: "Malaria", chikungunya: "Chikungunya", zika: "Zika" },
+  es: { dengue: "Dengue", malaria: "Malaria", chikungunya: "Chikungunya", zika: "Zika" },
 };
 
 // outlines: "x0,y0,dx,dy,...;ring2" in 1/1000 degree, one store per country from the integration

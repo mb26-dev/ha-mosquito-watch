@@ -1,0 +1,100 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mosquito Watch",
+        "description": "Casos semanales de enfermedades transmitidas por mosquitos por región, de la vigilancia nacional de enfermedades, comparados con los años anteriores. Elige el país de la fuente. Integración no oficial, sin vínculo con ninguna autoridad sanitaria.",
+        "data": {
+          "country": "País y fuente"
+        }
+      },
+      "state": {
+        "title": "Brasil: estado",
+        "description": "InfoDengue publica todos los municipios. Elige primero el estado; el siguiente paso lista sus municipios, con los cercanos a tu casa ya seleccionados.",
+        "data": {
+          "area": "Estado"
+        }
+      },
+      "regions": {
+        "title": "Mosquito Watch {country}",
+        "description": "Fuente: {source}.\n\nLas regiones cercanas a tu casa ya están seleccionadas; cámbialas cuando quieras en *Configurar*. Cada región y enfermedad es una consulta cada 6 horas.",
+        "data": {
+          "regions": "Regiones",
+          "diseases": "Enfermedades"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No se puede acceder a la fuente de datos. Inténtalo más tarde.",
+      "no_region": "Elige al menos una región.",
+      "no_disease": "Elige al menos una enfermedad."
+    },
+    "abort": {
+      "already_configured": "Estas regiones ya están configuradas.",
+      "cannot_connect": "No se puede acceder a la fuente de datos. Inténtalo más tarde."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configuración",
+        "description": "Fuente: {source}.\n\nLa alerta de la región se activa cuando una enfermedad alcanza el nivel de alerta. Para el pronóstico local de criaderos, elige un sensor de lluvia (cantidad en mm o intensidad en mm/h) y, opcionalmente, temperatura y humedad exteriores; se leen los últimos 14 días del registrador.",
+        "data": {
+          "regions": "Regiones",
+          "diseases": "Enfermedades",
+          "alert_level": "Alerta desde el nivel",
+          "rain_entity": "Sensor de lluvia (pronóstico de criaderos)",
+          "temperature_entity": "Temperatura exterior",
+          "humidity_entity": "Humedad exterior"
+        }
+      }
+    },
+    "error": {
+      "no_region": "Elige al menos una región.",
+      "no_disease": "Elige al menos una enfermedad."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "level": {
+        "name": "Nivel de {disease}",
+        "state": {
+          "low": "Por debajo de lo normal",
+          "normal": "Normal",
+          "elevated": "Elevado",
+          "high": "Alto"
+        }
+      },
+      "cases_4_weeks": {
+        "name": "Casos de {disease} últimas 4 semanas"
+      },
+      "cases_year": {
+        "name": "Casos de {disease} este año"
+      },
+      "breeding_outlook": {
+        "name": "Pronóstico de criaderos",
+        "state": {
+          "low": "Bajo",
+          "moderate": "Moderado",
+          "high": "Alto"
+        }
+      },
+      "breeding_score": {
+        "name": "Índice de criaderos"
+      }
+    },
+    "binary_sensor": {
+      "alert": {
+        "name": "Alerta"
+      }
+    }
+  },
+  "selector": {
+    "alert_level": {
+      "options": {
+        "elevated": "Elevado",
+        "high": "Alto"
+      }
+    }
+  }
+}

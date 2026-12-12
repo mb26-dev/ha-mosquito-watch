@@ -50,7 +50,7 @@ Checked and not usable yet (no machine-readable regional data): PAHO PLISA for t
 - **Region alerts and an event for automations:** a binary sensor per region that is on while any disease is elevated (or high, your choice), and the event `dengue_watch_level_changed` whenever a level moves.
 - **Mosquito Watch card** included - no extra install, no YAML: a map of your regions coloured by level, disease tabs, a detail panel with the last 12 weeks against the median, a ranking, and a country switch when you follow more than one country.
 - Gentle on the sources: one request after another with a pause, refreshed every 6 hours, cached on disk so a restart shows the last values at once. Brazil downloads the full history once and then only the last weeks.
-- English, Thai and German.
+- English, German, Thai, Portuguese (Brazil), Malay and Spanish (Puerto Rico), in the setup, the entities and the card.
 
 Pairs with the [Tropical Weather Card](https://github.com/mb26-dev/ha-tropical-weather): set `dengue: sensor.dengue_<region>_level` and its mosquito tile shows the dengue situation next to the weather-based mosquito activity.
 
