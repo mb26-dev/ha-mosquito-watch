@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 - unreleased
+
+Mosquito Watch Thailand is now **Mosquito Watch** and covers four countries.
+
+- **Brazil** via InfoDengue (Fiocruz / FGV): every municipality, dengue, chikungunya and Zika, 5-year baseline, nowcast of the newest weeks. Setup asks for the state and preselects the municipalities around home; outlines from IBGE.
+- **Malaysia** via iDengue (Ministry of Health): daily dengue cases of the 15 states and federal territories, weekly history built by the integration.
+- **United States** via CDC ArboNET: locally acquired dengue per state and territory, including Puerto Rico, U.S. Virgin Islands, Guam and American Samoa.
+- Setup starts with the country, detected from the home location.
+- The card loads the region outlines from the integration and switches between countries; regions without enough history show *collecting data*.
+- New attributes: `country`, `region`, `region_name`, `region_local`, `baseline`, `week_system`, `source_name`; Brazil adds `source_alert` and `rt`.
+- The event `dengue_watch_level_changed` carries `country`, `region` and `region_name`.
+- Thai entries are migrated: same entity ids, unique ids and cache. `province` and `province_th` attributes stay.
+
 ## 0.3.0 - 2026-12-08
 
 - **Local breeding outlook:** pick a rain sensor (mm or mm/h) and optionally outdoor temperature and humidity under *Configure*. `sensor.mosquito_breeding_outlook` (low / moderate / high) and `sensor.mosquito_breeding_score` (0-100) estimate from the last 14 days whether more mosquitoes are on the way, before it shows in the case numbers.
