@@ -9,13 +9,12 @@ const MW_ICON = "data:image/webp;base64,UklGRqYaAABXRUJQVlA4WAoAAAAQAAAAbwAAbwAA
 const LEVEL_COLOR = { low: "#4fc3f7", normal: "#66bb6a", elevated: "#ffb300", high: "#ef5350", unknown: "#78909c" };
 const LEVEL_RANK = { unknown: -1, low: 0, normal: 1, elevated: 2, high: 3 };
 const DIS_ORDER = ["dengue", "malaria", "chikungunya", "zika"];
-const COUNTRY_FLAG = { TH: "🇹🇭", BR: "🇧🇷", MY: "🇲🇾", US: "🇺🇸" };
 
 const I18N = {
   en: {
     local: "Breeding outlook here", ol: { low: "low", moderate: "moderate", high: "high" }, rain7: "{r} mm rain in 7 days",
     title: "Mosquito Watch", lvl: { low: "Below normal", normal: "Normal", elevated: "Elevated", high: "High", unknown: "Collecting data" },
-    cases4: "cases in 4 weeks", usual: "usual", year: "this year", sameLast: "same time last year",
+    cases4: "cases in 4 weeks", soFar: "cases recorded so far", usual: "usual", year: "this year", sameLast: "same time last year",
     trend: { rising: "rising", falling: "falling", steady: "steady" }, week: "Week", wk: "W",
     weeks12: "Last 12 weeks", median: "5-year median", medianN: "{n}-year median", recent: "weeks before",
     cases: "cases", none: "No sensors found - add the Mosquito Watch integration.",
@@ -26,7 +25,7 @@ const I18N = {
   de: {
     local: "Brut-Prognose hier", ol: { low: "niedrig", moderate: "mittel", high: "hoch" }, rain7: "{r} mm Regen in 7 Tagen",
     title: "Mosquito Watch", lvl: { low: "Unter normal", normal: "Normal", elevated: "Erhöht", high: "Hoch", unknown: "Daten werden gesammelt" },
-    cases4: "Fälle in 4 Wochen", usual: "üblich", year: "dieses Jahr", sameLast: "gleicher Zeitraum Vorjahr",
+    cases4: "Fälle in 4 Wochen", soFar: "Fälle bisher erfasst", usual: "üblich", year: "dieses Jahr", sameLast: "gleicher Zeitraum Vorjahr",
     trend: { rising: "steigend", falling: "fallend", steady: "gleichbleibend" }, week: "Woche", wk: "KW",
     weeks12: "Letzte 12 Wochen", median: "5-Jahres-Median", medianN: "{n}-Jahres-Median", recent: "Wochen davor",
     cases: "Fälle", none: "Keine Sensoren gefunden - richte die Integration Mosquito Watch ein.",
@@ -37,7 +36,7 @@ const I18N = {
   th: {
     local: "แนวโน้มยุงเพาะพันธุ์ในพื้นที่", ol: { low: "ต่ำ", moderate: "ปานกลาง", high: "สูง" }, rain7: "ฝน {r} มม. ใน 7 วัน",
     title: "เฝ้าระวังโรคจากยุง", lvl: { low: "ต่ำกว่าปกติ", normal: "ปกติ", elevated: "สูงกว่าปกติ", high: "สูง", unknown: "กำลังรวบรวมข้อมูล" },
-    cases4: "ราย ใน 4 สัปดาห์", usual: "ปกติ", year: "ปีนี้", sameLast: "ช่วงเดียวกันปีก่อน",
+    cases4: "ราย ใน 4 สัปดาห์", soFar: "รายที่บันทึกได้แล้ว", usual: "ปกติ", year: "ปีนี้", sameLast: "ช่วงเดียวกันปีก่อน",
     trend: { rising: "เพิ่มขึ้น", falling: "ลดลง", steady: "คงที่" }, week: "สัปดาห์", wk: "สัปดาห์",
     weeks12: "12 สัปดาห์ล่าสุด", median: "มัธยฐาน 5 ปี", medianN: "มัธยฐาน {n} ปี", recent: "สัปดาห์ก่อนหน้า",
     cases: "ราย", none: "ไม่พบเซนเซอร์ - ติดตั้ง Mosquito Watch",
@@ -110,6 +109,12 @@ function inside(g, pt, id) {
 const OL_COLOR = { low: "#4caf50", moderate: "#ffc107", high: "#f44336" };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const word = (v) => String(v ?? "").replace(/[^A-Za-z0-9_:.-]/g, "");
+
+// the local breeding outlook belongs to the home location: show it with the home country only
+function homeCountryOf(hass, countries) {
+  const c = hass && hass.config && hass.config.country;
+  return countries.includes(c) ? c : countries[0];
+}
 
 class MosquitoWatchCard extends HTMLElement {
   static getStubConfig() { return {}; }
@@ -226,10 +231,7 @@ class MosquitoWatchCard extends HTMLElement {
       this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="mw empty"><img class="logo" src="${MW_ICON}" alt=""><span>${esc(anyEnts ? T.loading : T.none)}</span></div></ha-card>`;
       return;
     }
-    if (!this._country || !all[this._country]) {
-      const homeCountry = this._hass.config && this._hass.config.country;
-      this._country = all[homeCountry] ? homeCountry : countries[0];
-    }
+    if (!this._country || !all[this._country]) this._country = homeCountryOf(this._hass, countries);
     const model = all[this._country];
     const g = this._geo(this._country);
     const diseases = DIS_ORDER.filter((d) => model[d]);
@@ -254,7 +256,7 @@ class MosquitoWatchCard extends HTMLElement {
       return `<button class="tab ${d === this._disease ? "on" : ""}" data-d="${esc(d)}"><i style="background:${LEVEL_COLOR[worst]}"></i>${esc(dn(d))}<span>${sum}</span></button>`;
     }).join("");
     const ctyRow = countries.length > 1
-      ? `<div class="cty">${countries.map((c) => `<button class="${c === this._country ? "on" : ""}" data-c="${esc(c)}">${COUNTRY_FLAG[c] || ""} ${esc((T.country || {})[c] || c)}</button>`).join("")}</div>` : "";
+      ? `<div class="cty">${countries.map((c) => `<button class="${c === this._country ? "on" : ""}" data-c="${esc(c)}">${esc((T.country || {})[c] || c)}</button>`).join("")}</div>` : "";
     const levels = ["low", "normal", "elevated", "high"].concat(Object.values(dm).some((r) => r.state === "unknown") ? ["unknown"] : []);
 
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
@@ -265,7 +267,7 @@ class MosquitoWatchCard extends HTMLElement {
     <div class="wk"><b>${esc(T.wk)} ${esc(wk || "–")}</b><span>${esc(wkRange)}</span></div>
   </div>
   ${ctyRow}
-  ${this._localLine(T)}
+  ${this._country === homeCountryOf(this._hass, countries) ? this._localLine(T) : ""}
   <div class="tabs">${tabs}</div>
   <div class="body">
     <div class="map" style="--mh:${Number(this._config.map_height) || 320}px">${g ? this._mapSvg(g, dm, names, pn, T) : `<div class="nodata">${esc(T.mapLoading)}</div>`}</div>
@@ -367,7 +369,7 @@ class MosquitoWatchCard extends HTMLElement {
     return `<div class="det" style="--c:${col}">
       <div class="dh"><div><b>${esc(pn(a.region))}</b><span>${esc(sub && sub !== pn(a.region) ? sub : "")}</span></div>
         <span class="badge" data-more="${esc(r.id)}">${esc(T.lvl[r.state])}</span></div>
-      <div class="big"><b>${a.cases_last_4_weeks}</b><span>${esc(T.cases4)}<br><em>${usual} · ${arrow} ${esc(T.trend[a.trend] || "")}</em></span></div>
+      <div class="big"><b>${a.cases_last_4_weeks}</b><span>${esc(exp == null && a.baseline === "recent" ? T.soFar : T.cases4)}<br><em>${usual} · ${arrow} ${esc(T.trend[a.trend] || "")}</em></span></div>
       <div class="chart"><svg viewBox="0 0 100 52" preserveAspectRatio="none">${bars}${line ? `<path d="${line}" class="med"/>` : ""}</svg>
         <div class="cl"><span>${esc(T.weeks12)}</span>${medLabel && hasMedian ? `<span><i class="mdl"></i>${esc(medLabel)}</span>` : ""}</div></div>
       <div class="yr"><span><b>${a.cases_this_year}</b> ${esc(T.year)}</span>${yl != null ? `<span>${Math.round(yl)} ${esc(T.sameLast)}</span>` : ""}</div>
