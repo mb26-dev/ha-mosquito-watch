@@ -17,7 +17,9 @@
 
 ## 📸 Screenshots
 
-<p align="center"><img src="docs/images/card.png" alt="Mosquito Watch card" width="820"></p>
+<p align="center"><img src="docs/images/card.png" alt="Mosquito Watch card, Thailand: provinces around Krabi" width="820"></p>
+
+<p align="center"><img src="docs/images/card-brazil.png" alt="Mosquito Watch card, Brazil: municipalities of Rio de Janeiro" width="820"></p>
 
 ---
 
