@@ -15,6 +15,10 @@ FIXTURE = (ROOT / "tests/fixtures/krabi_2026-11-26.csv").read_text(encoding="utf
 PHUKET = (ROOT / "tests/fixtures/phuket_2026-11-26.csv").read_text(encoding="utf-8")
 
 
+def ce(text):
+    return sv.from_buddhist(sv.parse_csv(text))
+
+
 def test_epi_weeks():
     # DDC: week 48 of 2026 runs 22 - 28 November
     assert sv.epi_week(date(2026, 11, 22)) == (2026, 48)
@@ -47,7 +51,7 @@ def test_phuket_is_high():
     s = sv.parse_csv(PHUKET)
     assert sum(s[2569].values()) == 1834
     assert s[2567][1] == 216
-    st = sv.evaluate(s, date(2026, 11, 26))
+    st = sv.evaluate(sv.from_buddhist(s), date(2026, 11, 26))
     assert st.last_week == (2026, 47)
     assert st.cases_window == 34 + 45 + 56 + 51
     assert st.level == sv.LEVEL_HIGH, (st.level, st.cases_window, st.expected_window)
@@ -62,7 +66,7 @@ def test_parse_rejects_other_tables():
 
 
 def test_evaluate_krabi():
-    st = sv.evaluate(sv.parse_csv(FIXTURE), date(2026, 11, 26))
+    st = sv.evaluate(ce(FIXTURE), date(2026, 11, 26))
     assert st.last_week == (2026, 47)
     assert [p.week for p in st.weeks[-4:]] == [44, 45, 46, 47]
     assert st.cases_window == 8 + 12 + 2 + 6
@@ -77,8 +81,8 @@ def test_evaluate_krabi():
 
 
 def test_lagging_export_steps_back():
-    s = sv.parse_csv(FIXTURE)
-    del s[2569][47]
+    s = ce(FIXTURE)
+    del s[2026][47]
     st = sv.evaluate(s, date(2026, 11, 26))
     assert st.last_week == (2026, 46)
 
@@ -93,9 +97,9 @@ def test_classify():
 
 
 def test_year_start_window_crosses_years():
-    s = sv.parse_csv(FIXTURE)
-    # pretend it is mid-January 2027 (BE 2570) with two weeks reported
-    s[2570] = {1: 4, 2: 6}
+    s = ce(FIXTURE)
+    # pretend it is mid-January 2027 with two weeks reported
+    s[2027] = {1: 4, 2: 6}
     st = sv.evaluate(s, date(2027, 1, 20))
     assert st.last_week == (2027, 2)
     assert [(p.year, p.week) for p in st.weeks[-4:]] == [(2026, 52), (2026, 53), (2027, 1), (2027, 2)]
@@ -104,19 +108,6 @@ def test_year_start_window_crosses_years():
 def test_province_without_cases():
     st = sv.evaluate({}, date(2026, 11, 26))
     assert st.level == sv.LEVEL_NORMAL and st.cases_window == 0 and st.cases_year == 0
-
-
-if __name__ == "__main__":
-    fails = 0
-    for name, fn in list(globals().items()):
-        if name.startswith("test_") and callable(fn):
-            try:
-                fn()
-                print("ok  ", name)
-            except AssertionError as err:
-                fails += 1
-                print("FAIL", name, err)
-    sys.exit(1 if fails else 0)
 
 
 def test_noise_margin():
@@ -131,8 +122,8 @@ def test_noise_margin():
 
 def test_sparse_series_counts_missing_weeks_as_zero():
     evaluate, is_dense = sv.evaluate, sv.is_dense
-    series = {2564 + i: {10: 1.0, 30: 2.0} for i in range(5)}
-    series[2569] = {3: 1.0, 45: 1.0}
+    series = {2021 + i: {10: 1.0, 30: 2.0} for i in range(5)}
+    series[2026] = {3: 1.0, 45: 1.0}
     today = date(2026, 11, 26)
     assert not is_dense(series, today)
     st = evaluate(series, today, (2026, 47))
@@ -140,3 +131,16 @@ def test_sparse_series_counts_missing_weeks_as_zero():
     assert st.cases_window == 1
     assert st.expected_window == 0
     assert st.weeks[-1].cases == 0
+
+
+if __name__ == "__main__":
+    fails = 0
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            try:
+                fn()
+                print("ok  ", name)
+            except AssertionError as err:
+                fails += 1
+                print("FAIL", name, err)
+    sys.exit(1 if fails else 0)

@@ -1,41 +1,49 @@
-/* Mosquito Watch card - mosquito-borne diseases per Thai province (DDC Report 506).
- * Ships with the Mosquito Watch Thailand integration and finds its sensors on its own.
- * Province outlines: thailand.json by Apisit Toompakdee (MIT), simplified. */
-const MW_VERSION = "0.2.0";
+/* Mosquito Watch card - mosquito-borne diseases per region from national surveillance data.
+ * Ships with the Mosquito Watch integration and finds its sensors on its own.
+ * Region outlines come from the integration (/api/dengue_watch/geo/<country>): Thailand from
+ * thailand.json by Apisit Toompakdee (MIT), Malaysia, United States and Brazilian states from
+ * Natural Earth (public domain), Brazilian municipalities from IBGE. */
+const MW_VERSION = "0.4.0";
 const MW_ICON = "/*__ICON__*/";
-const MW_GEO = /*__GEO__*/;
 
-const LEVEL_COLOR = { low: "#4fc3f7", normal: "#66bb6a", elevated: "#ffb300", high: "#ef5350" };
-const LEVEL_RANK = { low: 0, normal: 1, elevated: 2, high: 3 };
+const LEVEL_COLOR = { low: "#4fc3f7", normal: "#66bb6a", elevated: "#ffb300", high: "#ef5350", unknown: "#78909c" };
+const LEVEL_RANK = { unknown: -1, low: 0, normal: 1, elevated: 2, high: 3 };
 const DIS_ORDER = ["dengue", "malaria", "chikungunya", "zika"];
+const COUNTRY_FLAG = { TH: "🇹🇭", BR: "🇧🇷", MY: "🇲🇾", US: "🇺🇸" };
 
 const I18N = {
   en: {
     local: "Breeding outlook here", ol: { low: "low", moderate: "moderate", high: "high" }, rain7: "{r} mm rain in 7 days",
-    title: "Mosquito Watch", lvl: { low: "Below normal", normal: "Normal", elevated: "Elevated", high: "High" },
+    title: "Mosquito Watch", lvl: { low: "Below normal", normal: "Normal", elevated: "Elevated", high: "High", unknown: "Collecting data" },
     cases4: "cases in 4 weeks", usual: "usual", year: "this year", sameLast: "same time last year",
     trend: { rising: "rising", falling: "falling", steady: "steady" }, week: "Week", wk: "W",
-    weeks12: "Last 12 weeks", median: "5-year median", cases: "cases", none: "No sensors found - add the Mosquito Watch Thailand integration.",
-    loading: "Loading surveillance data…", source: "DDC · Digital Disease Surveillance (Report 506)", home: "Home",
-    worst: "Highest level in the region", region: "Region",
+    weeks12: "Last 12 weeks", median: "5-year median", medianN: "{n}-year median", recent: "weeks before",
+    cases: "cases", none: "No sensors found - add the Mosquito Watch integration.",
+    loading: "Loading surveillance data…", home: "Home", collecting: "History is still being collected",
+    worst: "Highest level in the region", region: "Region", mapLoading: "Loading map…", mapNone: "No map for this source",
+    country: { TH: "Thailand", BR: "Brazil", MY: "Malaysia", US: "United States" },
   },
   de: {
     local: "Brut-Prognose hier", ol: { low: "niedrig", moderate: "mittel", high: "hoch" }, rain7: "{r} mm Regen in 7 Tagen",
-    title: "Mosquito Watch", lvl: { low: "Unter normal", normal: "Normal", elevated: "Erhöht", high: "Hoch" },
+    title: "Mosquito Watch", lvl: { low: "Unter normal", normal: "Normal", elevated: "Erhöht", high: "Hoch", unknown: "Daten werden gesammelt" },
     cases4: "Fälle in 4 Wochen", usual: "üblich", year: "dieses Jahr", sameLast: "gleicher Zeitraum Vorjahr",
     trend: { rising: "steigend", falling: "fallend", steady: "gleichbleibend" }, week: "Woche", wk: "KW",
-    weeks12: "Letzte 12 Wochen", median: "5-Jahres-Median", cases: "Fälle", none: "Keine Sensoren gefunden - richte die Integration Mosquito Watch Thailand ein.",
-    loading: "Überwachungsdaten werden geladen…", source: "DDC · Digitale Krankheitsüberwachung (Report 506)", home: "Zuhause",
-    worst: "Höchste Stufe in der Region", region: "Region",
+    weeks12: "Letzte 12 Wochen", median: "5-Jahres-Median", medianN: "{n}-Jahres-Median", recent: "Wochen davor",
+    cases: "Fälle", none: "Keine Sensoren gefunden - richte die Integration Mosquito Watch ein.",
+    loading: "Überwachungsdaten werden geladen…", home: "Zuhause", collecting: "Verlauf wird noch gesammelt",
+    worst: "Höchste Stufe in der Region", region: "Region", mapLoading: "Karte wird geladen…", mapNone: "Keine Karte für diese Quelle",
+    country: { TH: "Thailand", BR: "Brasilien", MY: "Malaysia", US: "USA" },
   },
   th: {
     local: "แนวโน้มยุงเพาะพันธุ์ในพื้นที่", ol: { low: "ต่ำ", moderate: "ปานกลาง", high: "สูง" }, rain7: "ฝน {r} มม. ใน 7 วัน",
-    title: "เฝ้าระวังโรคจากยุง", lvl: { low: "ต่ำกว่าปกติ", normal: "ปกติ", elevated: "สูงกว่าปกติ", high: "สูง" },
+    title: "เฝ้าระวังโรคจากยุง", lvl: { low: "ต่ำกว่าปกติ", normal: "ปกติ", elevated: "สูงกว่าปกติ", high: "สูง", unknown: "กำลังรวบรวมข้อมูล" },
     cases4: "ราย ใน 4 สัปดาห์", usual: "ปกติ", year: "ปีนี้", sameLast: "ช่วงเดียวกันปีก่อน",
     trend: { rising: "เพิ่มขึ้น", falling: "ลดลง", steady: "คงที่" }, week: "สัปดาห์", wk: "สัปดาห์",
-    weeks12: "12 สัปดาห์ล่าสุด", median: "มัธยฐาน 5 ปี", cases: "ราย", none: "ไม่พบเซนเซอร์ - ติดตั้ง Mosquito Watch Thailand",
-    loading: "กำลังโหลดข้อมูลเฝ้าระวัง…", source: "กรมควบคุมโรค · ระบบเฝ้าระวังโรคดิจิทัล (รง.506)", home: "บ้าน",
-    worst: "ระดับสูงสุดในภูมิภาค", region: "ภูมิภาค",
+    weeks12: "12 สัปดาห์ล่าสุด", median: "มัธยฐาน 5 ปี", medianN: "มัธยฐาน {n} ปี", recent: "สัปดาห์ก่อนหน้า",
+    cases: "ราย", none: "ไม่พบเซนเซอร์ - ติดตั้ง Mosquito Watch",
+    loading: "กำลังโหลดข้อมูลเฝ้าระวัง…", home: "บ้าน", collecting: "กำลังรวบรวมข้อมูลย้อนหลัง",
+    worst: "ระดับสูงสุดในภูมิภาค", region: "ภูมิภาค", mapLoading: "กำลังโหลดแผนที่…", mapNone: "ไม่มีแผนที่สำหรับแหล่งข้อมูลนี้",
+    country: { TH: "ไทย", BR: "บราซิล", MY: "มาเลเซีย", US: "สหรัฐอเมริกา" },
   },
 };
 const DIS_NAME = {
@@ -44,30 +52,41 @@ const DIS_NAME = {
   th: { dengue: "ไข้เลือดออก", malaria: "มาลาเรีย", chikungunya: "ชิคุนกุนยา", zika: "ซิกา" },
 };
 
-// province outlines: "x0,y0,dx,dy,...;ring2" in 1/1000 degree
-const _geoCache = {};
-function rings(name) {
-  if (_geoCache[name]) return _geoCache[name];
-  const src = MW_GEO[name];
-  if (!src) return (_geoCache[name] = []);
-  const out = src.split(";").map((r) => {
+// outlines: "x0,y0,dx,dy,...;ring2" in 1/1000 degree, one store per country from the integration
+const GEO = {}; // country -> { regions: {id: enc}, context: {id: enc}, _rings: {}, _bbox: {} }
+const GEO_PENDING = {};
+function decode(src) {
+  return String(src || "").split(";").filter(Boolean).map((r) => {
     const v = r.split(",").map(Number);
     let x = v[0], y = v[1];
     const pts = [[x / 1000, y / 1000]];
     for (let i = 2; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; pts.push([x / 1000, y / 1000]); }
-    return pts;
+    return pts.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
   });
-  return (_geoCache[name] = out);
 }
-function bboxOf(names) {
+function rings(g, id) {
+  if (!g) return [];
+  if (g._rings[id]) return g._rings[id];
+  const src = (g.regions && g.regions[id]) || (g.context && g.context[id]);
+  return (g._rings[id] = src ? decode(src) : []);
+}
+function bboxOf(g, ids) {
   let a = [999, 999, -999, -999];
-  for (const n of names) for (const r of rings(n)) for (const [x, y] of r) {
-    if (x < a[0]) a[0] = x; if (y < a[1]) a[1] = y; if (x > a[2]) a[2] = x; if (y > a[3]) a[3] = y;
+  for (const n of ids) {
+    let b = g._bbox[n];
+    if (!b) {
+      b = [999, 999, -999, -999];
+      for (const r of rings(g, n)) for (const [x, y] of r) {
+        if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y;
+      }
+      g._bbox[n] = b;
+    }
+    a = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
   }
   return a;
 }
-function centroid(name) {
-  const rs = rings(name);
+function centroid(g, id) {
+  const rs = rings(g, id);
   if (!rs.length) return null;
   const r = rs.reduce((m, x) => (x.length > m.length ? x : m), rs[0]);
   let A = 0, cx = 0, cy = 0;
@@ -77,8 +96,8 @@ function centroid(name) {
   }
   return A ? [cx / (3 * A), cy / (3 * A)] : r[0];
 }
-function inside(pt, name) {
-  for (const r of rings(name)) {
+function inside(g, pt, id) {
+  for (const r of rings(g, id)) {
     let c = false;
     for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
       const [xi, yi] = r[i], [xj, yj] = r[j];
@@ -89,7 +108,8 @@ function inside(pt, name) {
   return false;
 }
 const OL_COLOR = { low: "#4caf50", moderate: "#ffc107", high: "#f44336" };
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const word = (v) => String(v ?? "").replace(/[^A-Za-z0-9_:.-]/g, "");
 
 class MosquitoWatchCard extends HTMLElement {
   static getStubConfig() { return {}; }
@@ -97,16 +117,21 @@ class MosquitoWatchCard extends HTMLElement {
     return {
       schema: [
         { name: "title", selector: { text: {} } },
+        { name: "country", selector: { select: { mode: "dropdown", options: ["TH", "BR", "MY", "US"].map((c) => ({ value: c, label: I18N.en.country[c] })) } } },
         { name: "disease", selector: { select: { mode: "dropdown", options: DIS_ORDER.map((d) => ({ value: d, label: DIS_NAME.en[d] })) } } },
         { name: "map_height", selector: { number: { min: 180, max: 600, step: 10, mode: "box", unit_of_measurement: "px" } } },
       ],
-      computeLabel: (s) => ({ title: "Title", disease: "Disease shown first", map_height: "Map height" }[s.name]),
+      computeLabel: (s) => ({ title: "Title", country: "Country shown first", disease: "Disease shown first", map_height: "Map height" }[s.name]),
     };
   }
 
   setConfig(config) {
-    this._config = { map_height: 320, ...config };
-    this._disease = this._config.disease || null;
+    const c = { map_height: 320, ...config };
+    c.country = c.country ? word(c.country).toUpperCase().slice(0, 2) : null;
+    c.disease = c.disease ? word(c.disease).toLowerCase() : null;
+    this._config = c;
+    this._country = c.country;
+    this._disease = c.disease;
     this._sel = null;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._key = "";
@@ -115,7 +140,7 @@ class MosquitoWatchCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    const ents = Object.values(hass.states).filter((s) => s.attributes && s.attributes.weekly_cases && s.attributes.province && s.attributes.disease);
+    const ents = Object.values(hass.states).filter((s) => s.attributes && s.attributes.weekly_cases && (s.attributes.region || s.attributes.province) && s.attributes.disease);
     const ol = hass.states[(this._config || {}).outlook_entity || "sensor.mosquito_breeding_outlook"];
     this._ol = ol && OL_COLOR[ol.state] ? ol : null;
     const key = ents.map((s) => s.entity_id + s.last_updated).join("|") + (this._ol ? this._ol.last_updated : "") + (hass.locale && hass.locale.language);
@@ -135,24 +160,44 @@ class MosquitoWatchCard extends HTMLElement {
   }
 
   _model() {
+    // country -> disease -> region -> row
     const m = {};
+    const n = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
+    const list = (v) => (Array.isArray(v) ? v.map((x) => n(x)) : []);
     for (const s of this._ents || []) {
       const raw = s.attributes;
-      if (!LEVEL_COLOR[s.state]) continue;
+      const state = LEVEL_COLOR[s.state] ? s.state : "unknown";
+      if (!LEVEL_COLOR[s.state] && !Array.isArray(raw.weekly_cases)) continue;
       // attributes can come from any sensor that looks like ours: numbers are forced to numbers, keys to plain words
-      const n = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
-      const list = (v) => (Array.isArray(v) ? v.map((x) => n(x) ?? 0) : []);
-      const disease = String(raw.disease).toLowerCase().replace(/[^a-z0-9_-]/g, "");
-      if (!disease) continue;
+      const disease = word(raw.disease).toLowerCase();
+      const country = word(raw.country || "TH").toUpperCase().slice(0, 2);
+      const region = String(raw.region || raw.province);
+      if (!disease || !region) continue;
       const a = {
-        ...raw, disease,
-        cases_last_4_weeks: n(raw.cases_last_4_weeks) ?? 0, expected_last_4_weeks: n(raw.expected_last_4_weeks),
-        ratio: n(raw.ratio), cases_this_year: n(raw.cases_this_year), cases_same_period_last_year: n(raw.cases_same_period_last_year),
+        disease, country, region,
+        name: String(raw.region_name || raw.province || region), local: raw.region_local || raw.province_th || null,
+        cases_last_4_weeks: Math.round(n(raw.cases_last_4_weeks) ?? 0), expected_last_4_weeks: n(raw.expected_last_4_weeks),
+        ratio: n(raw.ratio), cases_this_year: Math.round(n(raw.cases_this_year) ?? 0), cases_same_period_last_year: n(raw.cases_same_period_last_year),
         weekly_cases: list(raw.weekly_cases), weekly_median: list(raw.weekly_median),
+        latest_week: String(raw.latest_week || ""), latest_week_start: String(raw.latest_week_start || "").replace(/[^0-9-]/g, ""),
+        trend: word(raw.trend), baseline: word(raw.baseline || "years"),
+        baseline_n: Array.isArray(raw.baseline_years) ? raw.baseline_years.length : 5,
+        source_name: String(raw.source_name || ""),
       };
-      (m[disease] = m[disease] || {})[String(raw.province)] = { state: s.state, a, id: s.entity_id };
+      ((m[country] = m[country] || {})[disease] = m[country][disease] || {})[region] = { state, a, id: s.entity_id };
     }
     return m;
+  }
+
+  _geo(country) {
+    if (GEO[country]) return GEO[country];
+    if (!GEO_PENDING[country] && this._hass && this._hass.callApi) {
+      GEO_PENDING[country] = this._hass.callApi("GET", `dengue_watch/geo/${country}`)
+        .then((g) => { GEO[country] = { regions: (g && g.regions) || {}, context: (g && g.context) || {}, _rings: {}, _bbox: {} }; })
+        .catch(() => { GEO[country] = { regions: {}, context: {}, _rings: {}, _bbox: {}, failed: true }; })
+        .finally(() => { delete GEO_PENDING[country]; this._render(); });
+    }
+    return null;
   }
 
   _localLine(T) {
@@ -164,58 +209,69 @@ class MosquitoWatchCard extends HTMLElement {
     return `<div class="loc"><i style="background:${OL_COLOR[s.state]}"></i><span>${esc(T.local)}</span><b style="color:${OL_COLOR[s.state]}">${esc(T.ol[s.state])}${Number.isFinite(score) ? ` · ${Math.round(score)}` : ""}</b><em>${esc(sub)}</em></div>`;
   }
 
-  _homeProvince(names) {
+  _homeRegion(g, ids) {
     const h = this._hass && this._hass.config;
-    if (!h || h.longitude == null) return null;
+    if (!g || !h || h.longitude == null) return null;
     const pt = [h.longitude, h.latitude];
-    return names.find((n) => inside(pt, n)) || null;
+    return ids.find((n) => inside(g, pt, n)) || null;
   }
 
   _render() {
     if (!this.shadowRoot || !this._hass) return;
     const T = this._t();
-    const model = this._model();
-    const diseases = DIS_ORDER.filter((d) => model[d]);
-    if (!diseases.length) {
+    const all = this._model();
+    const countries = Object.keys(all).sort();
+    if (!countries.length) {
       const anyEnts = (this._ents || []).length;
-      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="mw empty"><img class="logo" src="${MW_ICON}" alt=""><span>${anyEnts ? T.loading : T.none}</span></div></ha-card>`;
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="mw empty"><img class="logo" src="${MW_ICON}" alt=""><span>${esc(anyEnts ? T.loading : T.none)}</span></div></ha-card>`;
       return;
     }
+    if (!this._country || !all[this._country]) {
+      const homeCountry = this._hass.config && this._hass.config.country;
+      this._country = all[homeCountry] ? homeCountry : countries[0];
+    }
+    const model = all[this._country];
+    const g = this._geo(this._country);
+    const diseases = DIS_ORDER.filter((d) => model[d]);
     if (!this._disease || !model[this._disease]) this._disease = diseases[0];
     const dm = model[this._disease];
-    const names = Object.keys(dm).sort();
-    const home = this._homeProvince(names);
+    const names = Object.keys(dm).sort((a, b) => dm[a].a.name.localeCompare(dm[b].a.name));
+    const home = this._homeRegion(g, names);
     if (!this._sel || !dm[this._sel]) this._sel = home || names.slice().sort((a, b) => LEVEL_RANK[dm[b].state] - LEVEL_RANK[dm[a].state])[0];
     const sample = dm[this._sel].a;
     const wk = (sample.latest_week || "").split("-W")[1];
     const wkStart = sample.latest_week_start ? new Date(sample.latest_week_start + "T00:00:00") : null;
     const fmtD = (d) => d.toLocaleDateString(this._hass.locale.language, { day: "numeric", month: "short" });
-    const wkRange = wkStart ? `${fmtD(wkStart)} – ${fmtD(new Date(wkStart.getTime() + 6 * 864e5))}` : "";
-    const dn = (d) => (DIS_NAME[this._lang] || DIS_NAME.en)[d];
-    const pn = (n) => (this._lang === "th" ? dm[n] && dm[n].a.province_th : n) || n;
+    const wkRange = wkStart && !isNaN(wkStart) ? `${fmtD(wkStart)} – ${fmtD(new Date(wkStart.getTime() + 6 * 864e5))}` : "";
+    const dn = (d) => (DIS_NAME[this._lang] || DIS_NAME.en)[d] || d;
+    const pn = (id) => { const r = dm[id]; if (!r) return id; return (this._lang === "th" && r.a.local) || r.a.name; };
 
     // disease tabs: worst level and the region's cases in 4 weeks
     const tabs = diseases.map((d) => {
       const rows = Object.values(model[d]);
-      const worst = rows.reduce((m, r) => (LEVEL_RANK[r.state] > LEVEL_RANK[m] ? r.state : m), "low");
+      const worst = rows.reduce((m, r) => (LEVEL_RANK[r.state] > LEVEL_RANK[m] ? r.state : m), "unknown");
       const sum = rows.reduce((s, r) => s + (r.a.cases_last_4_weeks || 0), 0);
-      return `<button class="tab ${d === this._disease ? "on" : ""}" data-d="${d}"><i style="background:${LEVEL_COLOR[worst]}"></i>${esc(dn(d))}<span>${sum}</span></button>`;
+      return `<button class="tab ${d === this._disease ? "on" : ""}" data-d="${esc(d)}"><i style="background:${LEVEL_COLOR[worst]}"></i>${esc(dn(d))}<span>${sum}</span></button>`;
     }).join("");
+    const ctyRow = countries.length > 1
+      ? `<div class="cty">${countries.map((c) => `<button class="${c === this._country ? "on" : ""}" data-c="${esc(c)}">${COUNTRY_FLAG[c] || ""} ${esc((T.country || {})[c] || c)}</button>`).join("")}</div>` : "";
+    const levels = ["low", "normal", "elevated", "high"].concat(Object.values(dm).some((r) => r.state === "unknown") ? ["unknown"] : []);
 
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
 <ha-card><div class="mw">
   <div class="hd">
     <img class="logo" src="${MW_ICON}" alt="">
     <div class="ttl"><b>${esc(this._config.title || T.title)}</b><span>${esc(names.map(pn).join(" · "))}</span></div>
-    <div class="wk"><b>${T.wk} ${esc(wk || "–")}</b><span>${esc(wkRange)}</span></div>
+    <div class="wk"><b>${esc(T.wk)} ${esc(wk || "–")}</b><span>${esc(wkRange)}</span></div>
   </div>
+  ${ctyRow}
   ${this._localLine(T)}
   <div class="tabs">${tabs}</div>
   <div class="body">
-    <div class="map" style="--mh:${Number(this._config.map_height) || 320}px">${this._mapSvg(dm, names, home, pn)}</div>
+    <div class="map" style="--mh:${Number(this._config.map_height) || 320}px">${g ? this._mapSvg(g, dm, names, pn, T) : `<div class="nodata">${esc(T.mapLoading)}</div>`}</div>
     <div class="side">${this._detail(dm[this._sel], T, pn, dn)}${this._ranking(dm, names, T, pn)}</div>
   </div>
-  <div class="ft"><span>${esc(T.source)}</span><span class="lg">${["low", "normal", "elevated", "high"].map((l) => `<i style="background:${LEVEL_COLOR[l]}"></i>${esc(T.lvl[l])}`).join("")}</span></div>
+  <div class="ft"><span>${esc(sample.source_name)}</span><span class="lg">${levels.map((l) => `<i style="background:${LEVEL_COLOR[l]}"></i>${esc(T.lvl[l])}`).join("")}</span></div>
 </div></ha-card>`;
 
     const mapEl = this.shadowRoot.querySelector(".map");
@@ -230,6 +286,7 @@ class MosquitoWatchCard extends HTMLElement {
       this._ro.observe(mapEl);
     }
     this.shadowRoot.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { this._disease = b.dataset.d; this._render(); }));
+    this.shadowRoot.querySelectorAll(".cty button").forEach((b) => b.addEventListener("click", () => { this._country = b.dataset.c; this._sel = null; this._disease = this._config.disease; this._render(); }));
     this.shadowRoot.querySelectorAll("[data-p]").forEach((el) => el.addEventListener("click", () => { this._sel = el.dataset.p; this._render(); }));
     this.shadowRoot.querySelectorAll("[data-more]").forEach((el) => el.addEventListener("click", (ev) => {
       ev.stopPropagation();
@@ -237,10 +294,14 @@ class MosquitoWatchCard extends HTMLElement {
     }));
   }
 
-  _mapSvg(dm, names, home, pn) {
-    // view: the selected provinces plus a margin, keeping the aspect sensible
-    let [x0, y0, x1, y1] = bboxOf(names);
-    const padX = Math.max((x1 - x0) * 0.12, 0.12), padY = Math.max((y1 - y0) * 0.12, 0.12);
+  _mapSvg(g, dm, names, pn, T) {
+    const drawn = names.filter((n) => rings(g, n).length);
+    if (!drawn.length) return `<div class="nodata">${esc(T.mapNone)}</div>`;
+    // view: the selected regions plus a margin, keeping the aspect sensible
+    let [x0, y0, x1, y1] = bboxOf(g, drawn);
+    // a single small region (a municipality) gets more of its surroundings
+    const minPad = drawn.length === 1 ? Math.max(0.15, Math.max(x1 - x0, y1 - y0) * 0.35) : 0.06;
+    const padX = Math.max((x1 - x0) * 0.12, minPad), padY = Math.max((y1 - y0) * 0.12, minPad);
     x0 -= padX; x1 += padX; y0 -= padY; y1 += padY;
     const lat0 = (y0 + y1) / 2, k = Math.cos((lat0 * Math.PI) / 180);
     // widen or heighten the view to the shape of the map box, so the region fills it
@@ -250,18 +311,17 @@ class MosquitoWatchCard extends HTMLElement {
     else { const add = (((x1 - x0) * k) / aspect - (y1 - y0)) / 2; y0 -= add; y1 += add; }
     const W = Math.round(this._mapW || 700), sx = W / ((x1 - x0) * k), H = Math.round((y1 - y0) * sx);
     const P = ([x, y]) => [((x - x0) * k * sx).toFixed(1), ((y1 - y) * sx).toFixed(1)];
-    const path = (n) => rings(n).map((r) => "M" + r.map(P).map((p) => p.join(",")).join("L") + "Z").join("");
-    const all = Object.keys(MW_GEO).filter((n) => {
-      const [a, b, c, d] = bboxOf([n]);
-      return c >= x0 && a <= x1 && d >= y0 && b <= y1;
-    });
-    const ctx = all.filter((n) => !dm[n]).map((n) => `<path class="ctx" d="${path(n)}"/>`).join("");
-    const sel = names.map((n) => {
+    const path = (n) => rings(g, n).map((r) => "M" + r.map(P).map((p) => p.join(",")).join("L") + "Z").join("");
+    const visible = (n) => { const [a, b, c, d] = bboxOf(g, [n]); return c >= x0 && a <= x1 && d >= y0 && b <= y1; };
+    const ctxIds = Object.keys(g.context || {}).filter((n) => !dm[n] && visible(n));
+    const ctx = ctxIds.filter((n) => n.startsWith("uf:")).concat(ctxIds.filter((n) => !n.startsWith("uf:")))
+      .map((n) => `<path class="ctx ${n.startsWith("uf:") ? "uf" : ""}" d="${path(n)}"/>`).join("");
+    const sel = drawn.map((n) => {
       const r = dm[n], col = LEVEL_COLOR[r.state];
       return `<path class="pv ${n === this._sel ? "sel" : ""}" data-p="${esc(n)}" d="${path(n)}" style="--c:${col}"/>`;
     }).join("");
-    const lbl = names.map((n) => {
-      const c = centroid(n);
+    const lbl = drawn.map((n) => {
+      const c = centroid(g, n);
       if (!c) return "";
       const [cx, cy] = P(c), r = dm[n];
       const big = n === this._sel;
@@ -291,21 +351,26 @@ class MosquitoWatchCard extends HTMLElement {
     const arrow = { rising: "↗", falling: "↘", steady: "→" }[a.trend] || "";
     const wc = a.weekly_cases || [], md = a.weekly_median || [];
     const max = Math.max(1, ...wc.map((v) => v || 0), ...md.map((v) => v || 0));
-    const bw = 100 / wc.length;
+    const bw = 100 / Math.max(1, wc.length);
     const bars = wc.map((v, i) => {
       const h = ((v || 0) / max) * 46;
       const last4 = i >= wc.length - 4;
       return `<rect x="${(i * bw + bw * 0.18).toFixed(2)}" y="${(50 - h).toFixed(2)}" width="${(bw * 0.64).toFixed(2)}" height="${h.toFixed(2)}" rx="0.8" fill="${last4 ? col : "rgba(255,255,255,.22)"}"/>`;
     }).join("");
-    const line = md.map((v, i) => `${i ? "L" : "M"}${(i * bw + bw / 2).toFixed(2)},${(50 - ((v || 0) / max) * 46).toFixed(2)}`).join("");
+    const hasMedian = md.some((v) => v != null);
+    const line = hasMedian ? md.map((v, i) => `${i ? "L" : "M"}${(i * bw + bw / 2).toFixed(2)},${(50 - ((v || 0) / max) * 46).toFixed(2)}`).join("") : "";
     const yl = a.cases_same_period_last_year;
+    const medLabel = a.baseline === "recent" ? "" : (a.baseline_n >= 5 ? T.median : T.medianN.replace("{n}", String(a.baseline_n)));
+    const usual = exp == null ? `<span class="pend">${esc(T.collecting)}</span>`
+      : `${esc(a.baseline === "recent" ? T.recent : T.usual)} ≈ ${exp}${a.ratio != null ? ` · ×${a.ratio}` : ""}`;
+    const sub = this._lang === "th" ? a.name : a.local;
     return `<div class="det" style="--c:${col}">
-      <div class="dh"><div><b>${esc(pn(a.province))}</b><span>${esc(this._lang === "th" ? a.province : a.province_th)}</span></div>
+      <div class="dh"><div><b>${esc(pn(a.region))}</b><span>${esc(sub && sub !== pn(a.region) ? sub : "")}</span></div>
         <span class="badge" data-more="${esc(r.id)}">${esc(T.lvl[r.state])}</span></div>
-      <div class="big"><b>${a.cases_last_4_weeks}</b><span>${esc(T.cases4)}<br><em>${esc(T.usual)} ≈ ${exp}${a.ratio != null ? ` · ×${a.ratio}` : ""} · ${arrow} ${esc(T.trend[a.trend] || "")}</em></span></div>
-      <div class="chart"><svg viewBox="0 0 100 52" preserveAspectRatio="none">${bars}<path d="${line}" class="med"/></svg>
-        <div class="cl"><span>${esc(T.weeks12)}</span><span><i class="mdl"></i>${esc(T.median)}</span></div></div>
-      <div class="yr"><span><b>${a.cases_this_year}</b> ${esc(T.year)}</span>${yl != null ? `<span>${yl} ${esc(T.sameLast)}</span>` : ""}</div>
+      <div class="big"><b>${a.cases_last_4_weeks}</b><span>${esc(T.cases4)}<br><em>${usual} · ${arrow} ${esc(T.trend[a.trend] || "")}</em></span></div>
+      <div class="chart"><svg viewBox="0 0 100 52" preserveAspectRatio="none">${bars}${line ? `<path d="${line}" class="med"/>` : ""}</svg>
+        <div class="cl"><span>${esc(T.weeks12)}</span>${medLabel && hasMedian ? `<span><i class="mdl"></i>${esc(medLabel)}</span>` : ""}</div></div>
+      <div class="yr"><span><b>${a.cases_this_year}</b> ${esc(T.year)}</span>${yl != null ? `<span>${Math.round(yl)} ${esc(T.sameLast)}</span>` : ""}</div>
     </div>`;
   }
 
@@ -314,9 +379,10 @@ class MosquitoWatchCard extends HTMLElement {
     return `<div class="rk">${rows.map((n) => {
       const r = dm[n], a = r.a, col = LEVEL_COLOR[r.state];
       const pct = Math.min(100, ((a.ratio || 0) / 2.5) * 100);
+      const exp = a.expected_last_4_weeks;
       return `<div class="row ${n === this._sel ? "on" : ""}" data-p="${esc(n)}"><span class="rn">${esc(pn(n))}</span>
         <span class="bar"><i style="width:${pct}%;background:${col}"></i><u></u></span>
-        <span class="rv" style="color:${col}">${a.cases_last_4_weeks}<small>/${a.expected_last_4_weeks}</small></span></div>`;
+        <span class="rv" style="color:${col}">${a.cases_last_4_weeks}${exp != null ? `<small>/${Math.round(exp)}</small>` : ""}</span></div>`;
     }).join("")}</div>`;
   }
 }
@@ -347,6 +413,12 @@ ha-card { overflow: hidden; background: linear-gradient(160deg, #15161a 0%, #101
 .map { position: relative; height: var(--mh); border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.07); background: #081521; }
 .map svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ctx { fill: #1d2024; stroke: #2c3036; stroke-width: 1; }
+.ctx.uf { fill: #191b1f; stroke: #3a3f46; stroke-width: 1.4; }
+.nodata { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; opacity: .55; }
+.cty { display: flex; gap: 6px; margin: 10px 0 0; flex-wrap: wrap; }
+.cty button { padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.1); background: transparent; color: #ccc; font: inherit; font-size: 12px; cursor: pointer; }
+.cty button.on { border-color: var(--gold); color: #fff; background: rgba(212,175,55,.1); }
+.pend { font-size: 11px; opacity: .6; font-style: italic; }
 .pv { fill: var(--c); fill-opacity: .28; stroke: var(--c); stroke-width: 1.6; stroke-linejoin: round; cursor: pointer; transition: fill-opacity .2s; }
 .pv:hover { fill-opacity: .42; }
 .pv.sel { fill-opacity: .45; stroke: var(--gold); stroke-width: 2.4; filter: url(#glow); }
@@ -396,7 +468,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "mosquito-watch-card",
   name: "Mosquito Watch",
-  description: "Map of dengue, malaria, chikungunya and Zika per Thai province against the 5-year median (Mosquito Watch Thailand).",
+  description: "Map of dengue, malaria, chikungunya and Zika per region against the years before - Thailand, Brazil, Malaysia, United States (Mosquito Watch).",
   preview: true,
   documentationURL: "https://github.com/mb26-dev/ha-mosquito-watch",
 });

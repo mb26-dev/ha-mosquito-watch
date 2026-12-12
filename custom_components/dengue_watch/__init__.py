@@ -1,12 +1,14 @@
-"""Mosquito Watch Thailand - mosquito-borne diseases per province from the DDC surveillance (Report 506)."""
+"""Mosquito Watch - mosquito-borne diseases per region from national surveillance data."""
 
 from __future__ import annotations
 
 import logging
 from pathlib import Path
 
+from aiohttp import web
+
 from homeassistant.components.frontend import add_extra_js_url
-from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
@@ -14,7 +16,16 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CONF_DISEASES, CONF_PROVINCE, CONF_PROVINCES, CONF_RAIN_ENTITY, DOMAIN
+from .const import (
+    CONF_COUNTRY,
+    CONF_DISEASES,
+    CONF_PROVINCE,
+    CONF_PROVINCES,
+    CONF_RAIN_ENTITY,
+    CONF_REGIONS,
+    DOMAIN,
+    GEO_URL,
+)
 from .coordinator import DengueConfigEntry, DengueCoordinator
 from .local import LocalOutlookCoordinator, local_options
 
@@ -26,17 +37,46 @@ CARD_URL = f"/{DOMAIN}/mosquito-watch-card.js"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Serve the Mosquito Watch card and load it in every dashboard."""
+    """Serve the Mosquito Watch card, load it in every dashboard and serve the region outlines."""
     card = Path(__file__).parent / "frontend" / "mosquito-watch-card.js"
     version = card.stat().st_mtime_ns if card.exists() else 0
     await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(card), True)])
     add_extra_js_url(hass, f"{CARD_URL}?v={version}")
+    hass.http.register_view(OutlinesView())
     return True
+
+
+class OutlinesView(HomeAssistantView):
+    """GET /api/dengue_watch/geo/<country>: outlines of the chosen regions and their surroundings.
+
+    The card draws the map from it. Several entries of one country are merged.
+    """
+
+    url = GEO_URL + "/{country}"
+    name = "api:dengue_watch:geo"
+    requires_auth = True
+
+    async def get(self, request: web.Request, country: str) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        country = country.upper()
+        regions: dict[str, str] = {}
+        context: dict[str, str] = {}
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            coordinator = getattr(entry, "runtime_data", None)
+            if not isinstance(coordinator, DengueCoordinator) or coordinator.country != country:
+                continue
+            outlines = await coordinator.async_outlines()
+            regions.update(outlines["regions"])
+            context.update(outlines["context"])
+        for key in regions:
+            context.pop(key, None)
+        return self.json({"country": country, "regions": regions, "context": context},
+                         headers={"Cache-Control": "private, max-age=3600"})
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DengueConfigEntry) -> bool:
     coordinator = DengueCoordinator(hass, entry)
-    await coordinator.async_load_cache()
+    await coordinator.async_load()
     if local_options(entry)[CONF_RAIN_ENTITY]:
         coordinator.local = LocalOutlookCoordinator(hass, entry)
         # the recorder may still be loading history; a failed first try retries on the hourly schedule
@@ -57,7 +97,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: DengueConfigEntry) -> b
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Version 1 had one province and dengue only."""
+    """Version 1: one Thai province, dengue only. Version 2: Thai provinces. Version 3: any country."""
     if entry.version == 1:
         province = entry.data[CONF_PROVINCE]
         slug = province.lower().replace(" ", "_")
@@ -74,4 +114,13 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             entry, data={CONF_PROVINCES: [province], CONF_DISEASES: ["dengue"]}, version=2
         )
         _LOGGER.info("Migrated %s to version 2 (%s)", entry.title, province)
+    if entry.version == 2:
+        data = dict(entry.data)
+        data[CONF_COUNTRY] = "TH"
+        data[CONF_REGIONS] = data.pop(CONF_PROVINCES, [])
+        options = dict(entry.options)
+        if CONF_PROVINCES in options:
+            options[CONF_REGIONS] = options.pop(CONF_PROVINCES)
+        hass.config_entries.async_update_entry(entry, data=data, options=options, version=3)
+        _LOGGER.info("Migrated %s to version 3 (Thailand)", entry.title)
     return True

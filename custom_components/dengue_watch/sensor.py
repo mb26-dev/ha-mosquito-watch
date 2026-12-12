@@ -1,4 +1,4 @@
-"""Sensors: one device per province, a level and case counts per disease."""
+"""Sensors: one device per region, a level and case counts per disease."""
 
 from __future__ import annotations
 
@@ -19,20 +19,21 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .breeding import OUTLOOK_LEVELS
-from .const import ATTRIBUTION, DASHBOARD_URL, DISEASES, DOMAIN, NAME, PROVINCES
+from .const import DOMAIN, NAME
 from .coordinator import DengueConfigEntry, DengueCoordinator, Key
 from .local import LocalOutlookCoordinator
-from .surveillance import LEVELS, WINDOW_WEEKS, DengueStatus, week_start
+from .surveillance import LEVELS, SCHEMES, WINDOW_WEEKS, DengueStatus
 
 
-def province_device(entry: DengueConfigEntry, province: str) -> DeviceInfo:
+def region_device(coordinator: DengueCoordinator, entry: DengueConfigEntry, region: str) -> DeviceInfo:
+    p = coordinator.provider
     return DeviceInfo(
-        identifiers={(DOMAIN, f"{entry.entry_id}_{province.lower().replace(' ', '_')}")},
-        name=f"Mosquito Watch {province}",
-        manufacturer="Department of Disease Control (DDC), Thailand",
-        model=f"{NAME} · Report 506",
+        identifiers={(DOMAIN, f"{entry.entry_id}_{coordinator.slug(region)}")},
+        name=f"Mosquito Watch {coordinator.region_name(region)}",
+        manufacturer=p.manufacturer,
+        model=f"{NAME} · {p.model}",
         entry_type=DeviceEntryType.SERVICE,
-        configuration_url=DASHBOARD_URL,
+        configuration_url=p.source_url,
     )
 
 
@@ -41,13 +42,24 @@ def _week_label(year: int, week: int) -> str:
 
 
 def _level_attrs(d: DengueStatus, c: DengueCoordinator, key: Key) -> dict[str, Any]:
-    province, disease = key
+    region, disease = key
     y, w = d.last_week
-    return {
-        "province": province,
-        "province_th": PROVINCES[province],
+    p = c.provider
+    attrs: dict[str, Any] = {
+        "country": c.country,
+        "region": region,
+        "region_name": c.region_name(region),
+        "region_local": c.region_local(region),
+    }
+    if c.country == "TH":  # the names of 0.1 - 0.3, used by the Tropical Weather Card and automations
+        attrs["province"] = region
+        attrs["province_th"] = c.region_local(region)
+    if c.area:
+        attrs["area"] = c.area
+    info = c.info(key)
+    attrs.update({
         "disease": disease,
-        "disease_name": DISEASES[disease]["name"],
+        "disease_name": p.diseases[disease],
         "cases_last_4_weeks": int(d.cases_window),
         "expected_last_4_weeks": d.expected_window,
         "ratio": d.ratio,
@@ -55,15 +67,26 @@ def _level_attrs(d: DengueStatus, c: DengueCoordinator, key: Key) -> dict[str, A
         "cases_this_year": int(d.cases_year),
         "cases_same_period_last_year": int(d.cases_year_last) if d.cases_year_last is not None else None,
         "latest_week": _week_label(y, w),
-        "latest_week_start": week_start(y, w).isoformat(),
+        "latest_week_start": SCHEMES[d.scheme].week_start(y, w).isoformat(),
+        "week_system": d.scheme,
+        "baseline": d.baseline,
         "baseline_years": d.baseline_years,
-        "weeks": [_week_label(p.year, p.week) for p in d.weeks],
-        "weekly_cases": [None if p.cases is None else int(p.cases) for p in d.weeks],
-        "weekly_median": [p.median for p in d.weeks],
+        "weeks": [_week_label(pt.year, pt.week) for pt in d.weeks],
+        "weekly_cases": [None if pt.cases is None else round(pt.cases) for pt in d.weeks],
+        "weekly_median": [pt.median for pt in d.weeks],
         "window_weeks": WINDOW_WEEKS,
         "fetched": c.fetched_at(key),
-        "source": DASHBOARD_URL,
-    }
+        "source": p.source_url,
+        "source_name": p.source_name,
+    })
+    if info.get("nivel") is not None:  # InfoDengue's own alert colour, 1 green .. 4 red
+        attrs["source_alert"] = info["nivel"]
+    if info.get("rt") is not None:
+        attrs["rt"] = round(float(info["rt"]), 2)
+    if info.get("report_day"):
+        attrs["report_day"] = info["report_day"]
+        attrs["reported_" + ("today" if info.get("kind") == "daily" else "this_year")] = info.get("reported")
+    return attrs
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -91,7 +114,7 @@ SENSORS: tuple[DengueSensorDescription, ...] = (
         native_unit_of_measurement="cases",
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:account-alert-outline",
-        value=lambda d: int(d.cases_window),
+        value=lambda d: round(d.cases_window),
     ),
     DengueSensorDescription(
         key="cases_year",
@@ -101,7 +124,7 @@ SENSORS: tuple[DengueSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:calendar-text-outline",
         entity_registry_enabled_default=False,
-        value=lambda d: int(d.cases_year),
+        value=lambda d: round(d.cases_year),
     ),
 )
 
@@ -116,20 +139,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: DengueConfigEntry, async
 
 class DengueSensor(CoordinatorEntity[DengueCoordinator], SensorEntity):
     _attr_has_entity_name = True
-    _attr_attribution = ATTRIBUTION
     entity_description: DengueSensorDescription
 
     def __init__(self, coordinator: DengueCoordinator, entry: DengueConfigEntry, key: Key, desc: DengueSensorDescription) -> None:
         super().__init__(coordinator)
-        province, disease = key
+        region, disease = key
         self._key = key
         self.entity_description = desc
-        slug = province.lower().replace(" ", "_")
-        self._attr_unique_id = f"{entry.entry_id}_{slug}_{disease}_{desc.key}"
-        self._attr_translation_placeholders = {"disease": DISEASES[disease]["name"]}
+        slug = coordinator.slug(region)
+        # Thailand keeps the unique ids of 0.1 - 0.3 (built from the province name); other
+        # countries use the region id, which never changes (e.g. the IBGE code in Brazil)
+        uid_part = slug if coordinator.country == "TH" else f"{coordinator.country.lower()}_{region.lower()}"
+        self._attr_unique_id = f"{entry.entry_id}_{uid_part}_{disease}_{desc.key}"
+        self._attr_attribution = coordinator.provider.attribution
+        self._attr_translation_placeholders = {"disease": coordinator.provider.diseases[disease]}
         # predictable ids such as sensor.dengue_krabi_level or sensor.malaria_phuket_cases_last_4_weeks
         self.entity_id = f"sensor.{disease}_{slug}_{desc.suffix}"
-        self._attr_device_info = province_device(entry, province)
+        self._attr_device_info = region_device(coordinator, entry, region)
 
     @property
     def _status(self) -> DengueStatus | None:
@@ -142,6 +168,7 @@ class DengueSensor(CoordinatorEntity[DengueCoordinator], SensorEntity):
     @property
     def native_value(self) -> Any:
         st = self._status
+        # level is None while a source without published history collects its first weeks
         return self.entity_description.value(st) if st else None
 
     @property

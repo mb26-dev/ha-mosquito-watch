@@ -1,4 +1,4 @@
-"""Binary sensors: one alert per province, on while any of its diseases is at or above the alert level."""
+"""Binary sensors: one alert per region, on while any of its diseases is at or above the alert level."""
 
 from __future__ import annotations
 
@@ -9,35 +9,36 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import ATTRIBUTION, CONF_ALERT_LEVEL, DEFAULT_ALERT_LEVEL, DISEASES
+from .const import CONF_ALERT_LEVEL, DEFAULT_ALERT_LEVEL
 from .coordinator import DengueConfigEntry, DengueCoordinator
-from .sensor import province_device
+from .sensor import region_device
 from .surveillance import LEVELS
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DengueConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     coordinator = entry.runtime_data
     threshold = entry.options.get(CONF_ALERT_LEVEL) or DEFAULT_ALERT_LEVEL
-    async_add_entities(ProvinceAlert(coordinator, entry, p, threshold) for p in coordinator.provinces)
+    async_add_entities(RegionAlert(coordinator, entry, r, threshold) for r in coordinator.regions)
 
 
-class ProvinceAlert(CoordinatorEntity[DengueCoordinator], BinarySensorEntity):
+class RegionAlert(CoordinatorEntity[DengueCoordinator], BinarySensorEntity):
     _attr_has_entity_name = True
-    _attr_attribution = ATTRIBUTION
     _attr_translation_key = "alert"
 
-    def __init__(self, coordinator: DengueCoordinator, entry: DengueConfigEntry, province: str, threshold: str) -> None:
+    def __init__(self, coordinator: DengueCoordinator, entry: DengueConfigEntry, region: str, threshold: str) -> None:
         super().__init__(coordinator)
-        self._province = province
+        self._region = region
         self._threshold = threshold
-        slug = province.lower().replace(" ", "_")
-        self._attr_unique_id = f"{entry.entry_id}_{slug}_alert"
+        slug = coordinator.slug(region)
+        uid_part = slug if coordinator.country == "TH" else f"{coordinator.country.lower()}_{region.lower()}"
+        self._attr_unique_id = f"{entry.entry_id}_{uid_part}_alert"
+        self._attr_attribution = coordinator.provider.attribution
         self.entity_id = f"binary_sensor.mosquito_alert_{slug}"
-        self._attr_device_info = province_device(entry, province)
+        self._attr_device_info = region_device(coordinator, entry, region)
 
     def _levels(self) -> dict[str, str]:
         data = self.coordinator.data or {}
-        return {d: st.level for (p, d), st in data.items() if p == self._province}
+        return {d: st.level for (r, d), st in data.items() if r == self._region and st.level}
 
     def _raised(self) -> list[str]:
         limit = LEVELS.index(self._threshold)
@@ -58,10 +59,16 @@ class ProvinceAlert(CoordinatorEntity[DengueCoordinator], BinarySensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         raised = self._raised()
-        return {
-            "province": self._province,
+        c = self.coordinator
+        attrs = {
+            "country": c.country,
+            "region": self._region,
+            "region_name": c.region_name(self._region),
             "alert_level": self._threshold,
             "levels": self._levels(),
             "raised": raised,
-            "raised_names": [DISEASES[d]["name"] for d in raised],
+            "raised_names": [c.provider.diseases[d] for d in raised],
         }
+        if c.country == "TH":
+            attrs["province"] = self._region
+        return attrs

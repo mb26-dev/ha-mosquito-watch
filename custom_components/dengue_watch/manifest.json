@@ -1,6 +1,6 @@
 {
   "domain": "dengue_watch",
-  "name": "Mosquito Watch Thailand",
+  "name": "Mosquito Watch",
   "codeowners": [
     "@mb26-dev"
   ],
@@ -15,5 +15,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/mb26-dev/ha-mosquito-watch/issues",
   "requirements": [],
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

@@ -1,4 +1,4 @@
-"""Data coordinator: fetches every province / disease pair one after another and keeps a cache."""
+"""Data coordinator: fetches every region / disease pair of one country and keeps a cache."""
 
 from __future__ import annotations
 
@@ -15,18 +15,43 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from .api import DengueApi, DengueApiError
-from .const import CACHE_VERSION, CONF_DISEASES, CONF_PROVINCES, DISEASES, DOMAIN, EVENT_LEVEL_CHANGED, PROVINCES, REQUEST_GAP, UPDATE_INTERVAL
-from .surveillance import LEVELS, is_dense, newest_week, DengueStatus, evaluate
+from .const import (
+    CACHE_VERSION,
+    CONF_AREA,
+    CONF_COUNTRY,
+    CONF_DISEASES,
+    CONF_PROVINCES,
+    CONF_REGIONS,
+    DOMAIN,
+    EVENT_LEVEL_CHANGED,
+    PROVINCES,
+    UPDATE_INTERVAL,
+)
+from .providers import Provider, ProviderError, Region, provider_for
+from .sources import cumulative_to_weekly, observations_to_weekly
+from .surveillance import LEVELS, DengueStatus, evaluate, from_buddhist, is_dense, newest_week
 
 _LOGGER = logging.getLogger(__name__)
 
 type DengueConfigEntry = ConfigEntry["DengueCoordinator"]
-Key = tuple[str, str]  # (province, disease)
+Key = tuple[str, str]  # (region, disease)
+OBS_DAYS = 6 * 366  # observed history kept for snapshot sources
 
 
-def entry_provinces(entry: ConfigEntry) -> list[str]:
-    return list(entry.options.get(CONF_PROVINCES) or entry.data.get(CONF_PROVINCES) or [])
+def entry_country(entry: ConfigEntry) -> str:
+    return entry.data.get(CONF_COUNTRY) or "TH"
+
+
+def entry_area(entry: ConfigEntry) -> str | None:
+    return entry.data.get(CONF_AREA)
+
+
+def entry_regions(entry: ConfigEntry) -> list[str]:
+    for source in (entry.options, entry.data):
+        regions = source.get(CONF_REGIONS) or source.get(CONF_PROVINCES)
+        if regions:
+            return list(regions)
+    return []
 
 
 def entry_diseases(entry: ConfigEntry) -> list[str]:
@@ -34,59 +59,119 @@ def entry_diseases(entry: ConfigEntry) -> list[str]:
 
 
 class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
-    """Holds one DengueStatus per (province, disease).
+    """Holds one DengueStatus per (region, disease).
 
-    The DDC dashboard needs 5 - 30 s per export, so a full round of e.g. 6 provinces x
-    4 diseases takes a few minutes. It runs in the background, publishes every result as
-    soon as it arrives, and the weekly series are cached on disk so that a restart shows
-    the last values at once.
+    Series sources (Thailand, Brazil) need one request per pair, a few seconds each, so a
+    round runs in the background with a pause between requests and publishes every result as
+    it arrives. Snapshot sources (Malaysia, United States) answer for all regions at once.
+    Everything is cached on disk, so a restart shows the last values at once.
     """
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN)
-        self.provinces = entry_provinces(entry)
-        self.diseases = entry_diseases(entry)
-        self.api = DengueApi(async_get_clientsession(hass))
+        self.country = entry_country(entry)
+        self.area = entry_area(entry)
+        self.provider: Provider = provider_for(self.country, async_get_clientsession(hass), self.area)
+        self.regions = entry_regions(entry)
+        self.diseases = [d for d in entry_diseases(entry) if d in self.provider.diseases]
+        self.region_info: dict[str, Region] = {}
         self._store: Store[dict[str, Any]] = Store(hass, CACHE_VERSION, f"{DOMAIN}.{entry.entry_id}")
         self._series: dict[Key, dict[int, dict[int, float]]] = {}
+        self._obs: dict[Key, dict[str, float]] = {}
+        self._info: dict[Key, dict] = {}
         self._fetched: dict[Key, str] = {}
+        self._mesh: dict[str, str] | None = None
         self._task: asyncio.Task | None = None
         self.last_errors: dict[Key, str] = {}
         self.local = None  # LocalOutlookCoordinator when a rain sensor is chosen
-        self._levels: dict[Key, str] = {}  # last level seen per pair, kept across restarts
+        self._levels: dict[Key, str | None] = {}  # last level seen per pair, kept across restarts
         self.data = {}
 
     @property
     def pairs(self) -> list[Key]:
-        return [(p, d) for p in self.provinces for d in self.diseases]
+        return [(r, d) for r in self.regions for d in self.diseases]
 
-    async def async_load_cache(self) -> None:
+    def region_name(self, region: str) -> str:
+        info = self.region_info.get(region)
+        return info.name if info else region
+
+    def region_local(self, region: str) -> str | None:
+        info = self.region_info.get(region)
+        return info.local if info else None
+
+    def slug(self, region: str) -> str:
+        return self.provider.slug(region, self.region_name(region))
+
+    async def async_load(self) -> None:
+        """Region names and the cache; no network for the bundled countries."""
+        stored_names = {**(self.config_entry.data.get("names") or {}), **(self.config_entry.options.get("names") or {})}
+        if self.country == "BR":
+            self.region_info = {r: Region(r, stored_names.get(r, r)) for r in self.regions}
+        else:
+            all_regions = await self.provider.async_regions()
+            self.region_info = {r: all_regions.get(r, Region(r, r)) for r in self.regions}
+
         cached = await self._store.async_load() or {}
+        if cached.get("mesh") and hasattr(self.provider, "set_mesh"):
+            self._mesh = cached["mesh"]
+            self.provider.set_mesh(self._mesh)
         for item in cached.get("items", []):
-            key = (item["province"], item["disease"])
-            if key in self.pairs:
-                self._series[key] = {int(y): {int(w): v for w, v in weeks.items()} for y, weeks in item["series"].items()}
+            region = item.get("region") or item.get("province")
+            key = (region, item["disease"])
+            if key not in self.pairs:
+                continue
+            if item.get("series"):
+                series = {int(y): {int(w): v for w, v in weeks.items()} for y, weeks in item["series"].items()}
+                self._series[key] = from_buddhist(series)  # caches before 0.4 kept Buddhist Era years
+            if item.get("obs"):
+                self._obs[key] = dict(item["obs"])
+            if item.get("info"):
+                self._info[key] = item["info"]
+            if item.get("fetched"):
                 self._fetched[key] = item["fetched"]
-                if item.get("level"):
-                    self._levels[key] = item["level"]
+            if item.get("level"):
+                self._levels[key] = item["level"]
+        self._rebuild_observed()
         self._evaluate_all()
         # pairs without a stored level (first start, older cache): take the current one silently
         for key, status in self.data.items():
             self._levels.setdefault(key, status.level)
 
+    def _rebuild_observed(self) -> None:
+        if not self.provider.snapshot:
+            return
+        to_weekly = cumulative_to_weekly if self.provider.snapshot_kind == "cumulative" else observations_to_weekly
+        for key, obs in self._obs.items():
+            self._series[key] = to_weekly(obs, self.provider.scheme)
+
     def _evaluate_all(self) -> None:
         today = dt_util.now().date()
+        scheme = self.provider.scheme
+        if self.provider.snapshot:
+            self.data = {key: evaluate(s, today, scheme=scheme, observed=True) for key, s in self._series.items()}
+            if self.provider.snapshot_kind == "cumulative":
+                # the source reports the running year total: that is the year so far, even before
+                # the integration has seen two reports
+                for key, status in self.data.items():
+                    obs = self._obs.get(key) or {}
+                    latest = max(obs) if obs else None
+                    if latest and latest[:4] == str(today.year):
+                        status.cases_year = obs[latest]
+            return
         # the newest reported week of the dense series (usually dengue) is the export date;
         # sparse series use it too, so a week without cases counts as 0 instead of lagging
-        dense = [newest_week(s, today) for s in self._series.values() if is_dense(s, today)]
+        dense = [newest_week(s, today, scheme) for s in self._series.values() if is_dense(s, today, scheme)]
         ref = max(dense) if dense else None
         self.data = {
-            key: evaluate(series, today, None if is_dense(series, today) else ref)
+            key: evaluate(series, today, None if is_dense(series, today, scheme) else ref, scheme)
             for key, series in self._series.items()
         }
 
     def fetched_at(self, key: Key) -> str | None:
         return self._fetched.get(key)
+
+    def info(self, key: Key) -> dict:
+        return self._info.get(key) or {}
 
     def _stale(self, key: Key) -> bool:
         ts = self._fetched.get(key)
@@ -117,59 +202,135 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
         self._schedule(only_stale=False)
 
     async def _refresh_round(self, only_stale: bool) -> None:
-        todo = [k for k in self.pairs if not only_stale or self._stale(k)]
-        for i, (province, disease) in enumerate(todo):
-            if i:
-                await asyncio.sleep(REQUEST_GAP)
-            try:
-                series = await self.api.weekly(PROVINCES[province], disease)
-            except DengueApiError as err:
-                self.last_errors[(province, disease)] = str(err)
-                _LOGGER.warning("DDC export %s / %s failed: %s", province, disease, err)
-                continue
-            self.last_errors.pop((province, disease), None)
-            self._series[(province, disease)] = series
-            self._fetched[(province, disease)] = dt_util.utcnow().isoformat()
-            self._evaluate_all()
-            self._announce_changes()
-            self.async_set_updated_data(self.data)
-            # keep every finished export, so a restart in the middle of a round loses nothing
-            self._store.async_delay_save(self._cache_data, 5)
+        if self.provider.snapshot:
+            await self._refresh_snapshot(only_stale)
+        else:
+            await self._refresh_series(only_stale)
         await self._save()
+
+    def _since(self, key: Key) -> tuple[int, int] | None:
+        """Incremental download for sources that allow it: the last 10 weeks when a full history is cached."""
+        if self.country != "BR":
+            return None
+        series = self._series.get(key)
+        if not series or len(series) < 6:
+            return None
+        year = max(series)
+        week = max(series[year]) if series[year] else 1
+        return self.provider.scheme.shift(year, week, -10)
+
+    async def _refresh_series(self, only_stale: bool) -> None:
+        todo = [k for k in self.pairs if not only_stale or self._stale(k)]
+        for i, (region, disease) in enumerate(todo):
+            if i:
+                await asyncio.sleep(self.provider.request_gap)
+            key = (region, disease)
+            since = self._since(key)
+            try:
+                series, info = await self.provider.async_series(region, disease, since)
+            except ProviderError as err:
+                self.last_errors[key] = str(err)
+                _LOGGER.warning("%s %s / %s failed: %s", self.country, self.region_name(region), disease, err)
+                continue
+            self.last_errors.pop(key, None)
+            if since and key in self._series:
+                merged = {y: dict(w) for y, w in self._series[key].items()}
+                for y, weeks in series.items():
+                    merged.setdefault(y, {}).update(weeks)
+                series = merged
+            self._series[key] = series
+            if info:
+                self._info[key] = info
+            self._fetched[key] = dt_util.utcnow().isoformat()
+            self._publish()
+
+    async def _refresh_snapshot(self, only_stale: bool) -> None:
+        if only_stale and not any(self._stale(k) for k in self.pairs):
+            return
+        try:
+            snap = await self.provider.async_snapshot()
+        except ProviderError as err:
+            for key in self.pairs:
+                self.last_errors[key] = str(err)
+            _LOGGER.warning("%s snapshot failed: %s", self.country, err)
+            return
+        now = dt_util.utcnow().isoformat()
+        oldest = (dt_util.now().date() - timedelta(days=OBS_DAYS)).isoformat()
+        for key in self.pairs:
+            if key not in snap.values:
+                continue
+            obs = self._obs.setdefault(key, {})
+            obs[snap.day] = snap.values[key]
+            for day in [d for d in obs if d < oldest]:
+                del obs[day]
+            self._info[key] = {"report_day": snap.day, "reported": snap.values[key], "kind": snap.kind}
+            self._fetched[key] = now
+            self.last_errors.pop(key, None)
+        self._rebuild_observed()
+        self._publish()
+
+    @callback
+    def _publish(self) -> None:
+        self._evaluate_all()
+        self._announce_changes()
+        self.async_set_updated_data(self.data)
+        # keep every finished request, so a restart in the middle of a round loses nothing
+        self._store.async_delay_save(self._cache_data, 5)
+
+    async def async_outlines(self) -> dict[str, Any]:
+        outlines = await self.provider.async_outlines(self.regions)
+        mesh = getattr(self.provider, "_mesh", None)
+        if mesh and mesh is not self._mesh:
+            self._mesh = mesh
+            self._store.async_delay_save(self._cache_data, 5)
+        return outlines
 
     @callback
     def _announce_changes(self) -> None:
-        """Fire dengue_watch_level_changed for every pair whose level moved since the last export."""
+        """Fire dengue_watch_level_changed for every pair whose level moved since the last request."""
         for key, status in self.data.items():
             old = self._levels.get(key)
             self._levels[key] = status.level
-            if old is None or old == status.level:
+            if old is None or status.level is None or old == status.level:
                 continue
-            province, disease = key
+            region, disease = key
             rising = LEVELS.index(status.level) > LEVELS.index(old)
-            self.hass.bus.async_fire(EVENT_LEVEL_CHANGED, {
-                "province": province,
-                "province_th": PROVINCES[province],
+            payload = {
+                "country": self.country,
+                "region": region,
+                "region_name": self.region_name(region),
                 "disease": disease,
-                "disease_name": DISEASES[disease]["name"],
+                "disease_name": self.provider.diseases[disease],
                 "from_level": old,
                 "to_level": status.level,
                 "rising": rising,
                 "cases_last_4_weeks": int(status.cases_window),
                 "expected_last_4_weeks": status.expected_window,
                 "ratio": status.ratio,
-                "entity_id": f"sensor.{disease}_{province.lower().replace(' ', '_')}_level",
-            })
-            _LOGGER.info("%s %s: level %s -> %s", province, disease, old, status.level)
+                "entity_id": f"sensor.{disease}_{self.slug(region)}_level",
+            }
+            if self.country == "TH":
+                payload["province"] = region
+                payload["province_th"] = PROVINCES.get(region)
+            self.hass.bus.async_fire(EVENT_LEVEL_CHANGED, payload)
+            _LOGGER.info("%s %s: level %s -> %s", self.region_name(region), disease, old, status.level)
 
     @callback
     def _cache_data(self) -> dict:
-        items = [
-            {"province": p, "disease": d, "fetched": self._fetched.get((p, d)), "level": self._levels.get((p, d)),
-             "series": {str(y): {str(w): v for w, v in weeks.items()} for y, weeks in s.items()}}
-            for (p, d), s in self._series.items()
-        ]
-        return {"items": items}
+        items = []
+        for key in set(self._series) | set(self._obs):
+            region, disease = key
+            item: dict[str, Any] = {"region": region, "disease": disease, "fetched": self._fetched.get(key),
+                                    "level": self._levels.get(key), "info": self._info.get(key)}
+            if self.provider.snapshot:
+                item["obs"] = self._obs.get(key, {})
+            else:
+                item["series"] = {str(y): {str(w): v for w, v in weeks.items()} for y, weeks in self._series[key].items()}
+            items.append(item)
+        data: dict[str, Any] = {"items": items}
+        if self._mesh:
+            data["mesh"] = self._mesh
+        return data
 
     async def _save(self) -> None:
         await self._store.async_save(self._cache_data())

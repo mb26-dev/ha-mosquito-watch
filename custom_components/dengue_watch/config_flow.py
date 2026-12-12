@@ -1,118 +1,202 @@
-"""Config and options flow for Mosquito Watch Thailand."""
+"""Config and options flow for Mosquito Watch."""
 
 from __future__ import annotations
 
-from math import cos, hypot, radians
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.util import dt as dt_util
 
-from .api import DengueApi, DengueApiError
+from . import geo
 from .const import (
-    CENTROIDS,
     CONF_ALERT_LEVEL,
+    CONF_AREA,
+    CONF_COUNTRY,
     CONF_DISEASES,
     CONF_HUMIDITY_ENTITY,
-    CONF_PROVINCES,
     CONF_RAIN_ENTITY,
+    CONF_REGIONS,
     CONF_TEMPERATURE_ENTITY,
     DEFAULT_ALERT_LEVEL,
-    DEFAULT_DISEASES,
-    DISEASES,
     DOMAIN,
-    NEARBY_KM,
-    PROVINCES,
+    MAX_NEARBY,
+    NEARBY_KM_BY_COUNTRY,
 )
-from .coordinator import entry_diseases, entry_provinces
+from .coordinator import entry_area, entry_country, entry_diseases, entry_regions
+from .providers import BRAZIL_STATES, PROVIDERS, Provider, ProviderError, Region, provider_for
+
+COUNTRY_LABELS = {
+    "TH": "Thailand · DDC Report 506 · 77 provinces · dengue, malaria, chikungunya, Zika",
+    "BR": "Brazil · InfoDengue · every municipality · dengue, chikungunya, Zika",
+    "MY": "Malaysia · iDengue (MOH) · 15 states · dengue",
+    "US": "United States & territories · CDC ArboNET · locally acquired dengue",
+}
 
 
-def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
-    return hypot((a[0] - b[0]) * 111.3 * cos(radians(a[1])), (a[1] - b[1]) * 111.3)
+def detect_country(hass: HomeAssistant) -> str:
+    """The country of the home location: nearest bundled region within 300 km, else the HA country."""
+    home = (hass.config.longitude, hass.config.latitude)
+    for country in PROVIDERS:
+        if any(geo.distance(text, home) < 40 for text in geo.load_country(country).values()):
+            return country
+    best, best_km = None, 300.0
+    for country in PROVIDERS:
+        for text in geo.load_country(country).values():
+            c = geo.centroid(text)
+            if c and (d := geo.km(home, c)) < best_km:
+                best, best_km = country, d
+    if best:
+        return best
+    return hass.config.country if hass.config.country in PROVIDERS else "TH"
 
 
-def home_province(lat: float, lon: float) -> str | None:
-    best = min(CENTROIDS, key=lambda n: _km((lon, lat), CENTROIDS[n]))
-    return best if _km((lon, lat), CENTROIDS[best]) < 150 else None
+def detect_state(hass: HomeAssistant) -> str:
+    home = (hass.config.longitude, hass.config.latitude)
+    states = geo.load_country("BR")
+    for uf, text in states.items():
+        if geo.distance(text, home) < 20:
+            return uf
+    near = min(states, key=lambda uf: geo.km(home, geo.centroid(states[uf]) or (0, 0)))
+    return near if near in BRAZIL_STATES else "SP"
 
 
-def nearby(province: str) -> list[str]:
-    c = CENTROIDS[province]
-    near = sorted((n for n in CENTROIDS if _km(c, CENTROIDS[n]) <= NEARBY_KM), key=lambda n: _km(c, CENTROIDS[n]))
-    return [n for n in near if n in PROVINCES]
+def nearby(hass: HomeAssistant, country: str, regions: dict[str, Region], outlines: dict[str, str] | None = None) -> list[str]:
+    """Regions around the home location: the one with the home in it (or the nearest) and its neighbours."""
+    home = (hass.config.longitude, hass.config.latitude)
+    placed = [(geo.km(home, (r.lon, r.lat)), rid) for rid, r in regions.items() if r.lon is not None]
+    if not placed:
+        return list(regions)[:1]
+    placed.sort()
+    first_km, first = placed[0]
+    outlines = outlines if outlines is not None else geo.load_country(country)
+    dist = sorted((geo.distance(outlines[rid], home), rid) for rid in regions if rid in outlines)
+    if dist and dist[0][0] < 40:
+        first_km, first = 0.0, dist[0][1]
+    if country == "TH" and first_km > 150:
+        return ["Bangkok"]
+    radius = NEARBY_KM_BY_COUNTRY.get(country, 100)
+    center = (regions[first].lon, regions[first].lat)
+    near = sorted((geo.km(center, (r.lon, r.lat)), rid) for rid, r in regions.items() if r.lon is not None)
+    picked = [rid for d, rid in near if d <= radius][:MAX_NEARBY]
+    return picked or [first]
 
 
-def _schema(provinces: list[str], diseases: list[str]) -> vol.Schema:
-    prov_opts = [selector.SelectOptionDict(value=en, label=f"{en} · {th}") for en, th in PROVINCES.items()]
-    dis_opts = [selector.SelectOptionDict(value=k, label=v["name"]) for k, v in DISEASES.items()]
-    return vol.Schema({
-        vol.Required(CONF_PROVINCES, default=provinces): selector.SelectSelector(
-            selector.SelectSelectorConfig(options=prov_opts, multiple=True, mode=selector.SelectSelectorMode.DROPDOWN)),
-        vol.Required(CONF_DISEASES, default=diseases): selector.SelectSelector(
-            selector.SelectSelectorConfig(options=dis_opts, multiple=True, mode=selector.SelectSelectorMode.LIST)),
-    })
+def _region_label(country: str, r: Region) -> str:
+    return f"{r.name} · {r.local}" if r.local else r.name
 
 
-def _options_schema(entry: ConfigEntry) -> vol.Schema:
-    base = _schema(entry_provinces(entry), entry_diseases(entry)).schema
-    opts = entry.options
-
-    def ent(key: str, device_classes: list[str]) -> tuple[vol.Optional, selector.EntitySelector]:
-        current = opts.get(key)
-        marker = vol.Optional(key, description={"suggested_value": current} if current else None)
-        return marker, selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class=device_classes))
-
-    extra = {
-        vol.Required(CONF_ALERT_LEVEL, default=opts.get(CONF_ALERT_LEVEL, DEFAULT_ALERT_LEVEL)): selector.SelectSelector(
-            selector.SelectSelectorConfig(options=["elevated", "high"], translation_key=CONF_ALERT_LEVEL,
-                                          mode=selector.SelectSelectorMode.LIST)),
+def _regions_schema(provider: Provider, regions: dict[str, Region], chosen: list[str], diseases: list[str]) -> dict:
+    reg_opts = [selector.SelectOptionDict(value=rid, label=_region_label(provider.country, r))
+                for rid, r in sorted(regions.items(), key=lambda kv: kv[1].name)]
+    dis_opts = [selector.SelectOptionDict(value=k, label=v) for k, v in provider.diseases.items()]
+    return {
+        vol.Required(CONF_REGIONS, default=[c for c in chosen if c in regions]): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=reg_opts, multiple=True, mode=selector.SelectSelectorMode.DROPDOWN)),
+        vol.Required(CONF_DISEASES, default=[d for d in diseases if d in provider.diseases] or list(provider.diseases)):
+            selector.SelectSelector(selector.SelectSelectorConfig(options=dis_opts, multiple=True,
+                                                                  mode=selector.SelectSelectorMode.LIST)),
     }
-    for key, classes in (
-        (CONF_RAIN_ENTITY, ["precipitation", "precipitation_intensity"]),
-        (CONF_TEMPERATURE_ENTITY, ["temperature"]),
-        (CONF_HUMIDITY_ENTITY, ["humidity"]),
-    ):
-        marker, sel = ent(key, classes)
-        extra[marker] = sel
-    return vol.Schema({**base, **extra})
 
 
-async def _validate(hass, provinces: list[str], diseases: list[str]) -> dict[str, str]:
-    if not provinces:
-        return {CONF_PROVINCES: "no_province"}
-    if not diseases:
+async def _probe(provider: Provider, region: str) -> bool:
+    """One small request to know that the source answers."""
+    try:
+        if provider.snapshot:
+            return bool((await provider.async_snapshot()).values)
+        since = None
+        if provider.country == "BR":
+            year, week = provider.scheme.epi_week(dt_util.now().date())
+            since = provider.scheme.shift(year, week, -4)
+        series, _ = await provider.async_series(region, "dengue", since)
+        return bool(series) or provider.country == "TH"
+    except ProviderError:
+        return False
+
+
+def _check(user_input: dict[str, Any]) -> dict[str, str]:
+    if not user_input.get(CONF_REGIONS):
+        return {CONF_REGIONS: "no_region"}
+    if not user_input.get(CONF_DISEASES):
         return {CONF_DISEASES: "no_disease"}
-    try:  # one probe is enough to know that the DDC dashboard answers
-        if not await DengueApi(async_get_clientsession(hass)).weekly(PROVINCES[provinces[0]], "dengue"):
-            return {"base": "cannot_connect"}
-    except DengueApiError:
-        return {"base": "cannot_connect"}
     return {}
 
 
 class MosquitoWatchConfigFlow(ConfigFlow, domain=DOMAIN):
-    VERSION = 2
+    VERSION = 3
+
+    def __init__(self) -> None:
+        self._country = "TH"
+        self._area: str | None = None
+        self._provider: Provider | None = None
+        self._regions: dict[str, Region] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        errors: dict[str, str] = {}
         if user_input is not None:
-            provinces, diseases = user_input[CONF_PROVINCES], user_input[CONF_DISEASES]
-            errors = await _validate(self.hass, provinces, diseases)
+            self._country = user_input[CONF_COUNTRY]
+            if self._country == "BR":
+                return await self.async_step_state()
+            return await self.async_step_regions()
+        options = [selector.SelectOptionDict(value=c, label=COUNTRY_LABELS[c]) for c in PROVIDERS]
+        default = await self.hass.async_add_executor_job(detect_country, self.hass)
+        schema = vol.Schema({vol.Required(CONF_COUNTRY, default=default): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.LIST))})
+        return self.async_show_form(step_id="user", data_schema=schema)
+
+    async def async_step_state(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            self._area = user_input[CONF_AREA]
+            return await self.async_step_regions()
+        options = [selector.SelectOptionDict(value=uf, label=f"{name} ({uf})") for uf, name in BRAZIL_STATES.items()]
+        default = await self.hass.async_add_executor_job(detect_state, self.hass)
+        schema = vol.Schema({vol.Required(CONF_AREA, default=default): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.DROPDOWN))})
+        return self.async_show_form(step_id="state", data_schema=schema)
+
+    async def async_step_regions(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if self._provider is None:
+            self._provider = provider_for(self._country, async_get_clientsession(self.hass), self._area)
+            try:
+                self._regions = await self._provider.async_regions()
+            except ProviderError:
+                return self.async_abort(reason="cannot_connect")
+        provider = self._provider
+        if user_input is not None:
+            errors = _check(user_input)
+            if not errors and not await _probe(provider, user_input[CONF_REGIONS][0]):
+                errors = {"base": "cannot_connect"}
             if not errors:
-                await self.async_set_unique_id("_".join(sorted(p.lower().replace(" ", "_") for p in provinces)))
+                regions, diseases = user_input[CONF_REGIONS], user_input[CONF_DISEASES]
+                if self._country == "TH":
+                    uid = "_".join(sorted(p.lower().replace(" ", "_") for p in regions))
+                else:
+                    uid = f"{self._country.lower()}_{self._area or ''}_" + "_".join(sorted(regions))
+                await self.async_set_unique_id(uid)
                 self._abort_if_unique_id_configured()
-                title = provinces[0] if len(provinces) == 1 else f"{provinces[0]} + {len(provinces) - 1}"
-                return self.async_create_entry(title=f"Mosquito Watch {title}", data={CONF_PROVINCES: provinces, CONF_DISEASES: diseases})
-            provinces_default, diseases_default = provinces, diseases
+                names = [self._regions[r].name for r in regions]
+                title = names[0] if len(names) == 1 else f"{names[0]} + {len(names) - 1}"
+                data: dict[str, Any] = {CONF_COUNTRY: self._country, CONF_REGIONS: regions, CONF_DISEASES: diseases}
+                if self._area:
+                    data[CONF_AREA] = self._area
+                    data["names"] = {r: self._regions[r].name for r in regions}
+                return self.async_create_entry(title=f"Mosquito Watch {title}", data=data)
+            chosen, diseases = user_input.get(CONF_REGIONS, []), user_input.get(CONF_DISEASES, [])
         else:
-            home = home_province(self.hass.config.latitude, self.hass.config.longitude)
-            provinces_default = nearby(home) if home else ["Bangkok"]
-            diseases_default = DEFAULT_DISEASES
-        return self.async_show_form(step_id="user", data_schema=_schema(provinces_default, diseases_default), errors=errors)
+            outlines = getattr(provider, "_mesh", None) if self._country == "BR" else None
+            chosen = await self.hass.async_add_executor_job(nearby, self.hass, self._country, self._regions, outlines)
+            diseases = list(provider.diseases)
+        return self.async_show_form(
+            step_id="regions",
+            data_schema=vol.Schema(_regions_schema(provider, self._regions, chosen, diseases)),
+            errors=errors,
+            description_placeholders={"country": provider.title, "source": provider.source_name,
+                                      "regions": provider.region_word + "s"},
+        )
 
     @staticmethod
     @callback
@@ -121,13 +205,44 @@ class MosquitoWatchConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class MosquitoWatchOptionsFlow(OptionsFlow):
+    def __init__(self) -> None:
+        self._regions: dict[str, Region] | None = None
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        entry = self.config_entry
+        provider = provider_for(entry_country(entry), async_get_clientsession(self.hass), entry_area(entry))
+        if self._regions is None:
+            try:
+                self._regions = await provider.async_regions()
+            except ProviderError:
+                names = {**(entry.data.get("names") or {}), **(entry.options.get("names") or {})}
+                self._regions = {r: Region(r, names.get(r, r)) for r in entry_regions(entry)}
         errors: dict[str, str] = {}
         if user_input is not None:
-            if not user_input[CONF_PROVINCES]:
-                errors[CONF_PROVINCES] = "no_province"
-            elif not user_input[CONF_DISEASES]:
-                errors[CONF_DISEASES] = "no_disease"
-            else:
-                return self.async_create_entry(data=user_input)
-        return self.async_show_form(step_id="init", data_schema=_options_schema(self.config_entry), errors=errors)
+            errors = _check(user_input)
+            if not errors:
+                data = dict(user_input)
+                if entry_area(entry):
+                    data["names"] = {r: self._regions[r].name for r in user_input[CONF_REGIONS] if r in self._regions}
+                return self.async_create_entry(data=data)
+        opts = entry.options
+        schema = _regions_schema(provider, self._regions, entry_regions(entry), entry_diseases(entry))
+
+        def ent(key: str, device_classes: list[str]) -> tuple[vol.Optional, selector.EntitySelector]:
+            current = opts.get(key)
+            marker = vol.Optional(key, description={"suggested_value": current} if current else None)
+            return marker, selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor", device_class=device_classes))
+
+        schema[vol.Required(CONF_ALERT_LEVEL, default=opts.get(CONF_ALERT_LEVEL, DEFAULT_ALERT_LEVEL))] = selector.SelectSelector(
+            selector.SelectSelectorConfig(options=["elevated", "high"], translation_key=CONF_ALERT_LEVEL,
+                                          mode=selector.SelectSelectorMode.LIST))
+        for key, classes in (
+            (CONF_RAIN_ENTITY, ["precipitation", "precipitation_intensity"]),
+            (CONF_TEMPERATURE_ENTITY, ["temperature"]),
+            (CONF_HUMIDITY_ENTITY, ["humidity"]),
+        ):
+            marker, sel = ent(key, classes)
+            schema[marker] = sel
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(schema), errors=errors,
+                                    description_placeholders={"source": provider.source_name,
+                                                              "regions": provider.region_word + "s"})

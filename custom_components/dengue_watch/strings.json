@@ -2,30 +2,45 @@
   "config": {
     "step": {
       "user": {
-        "title": "Mosquito Watch Thailand",
-        "description": "Weekly cases of mosquito-borne diseases (dengue, malaria, chikungunya, Zika) per province from the Digital Disease Surveillance of the Department of Disease Control (Report 506), compared with the median of the five years before. Your province and its neighbours are preselected. Unofficial integration, not affiliated with the DDC.",
+        "title": "Mosquito Watch",
+        "description": "Weekly cases of mosquito-borne diseases per region from national disease surveillance, compared with the years before. Pick the country of your source. Unofficial integration, not affiliated with any of the health authorities.",
         "data": {
-          "provinces": "Provinces",
+          "country": "Country and source"
+        }
+      },
+      "state": {
+        "title": "Brazil: state",
+        "description": "InfoDengue publishes every municipality. Pick the state first; the next step lists its municipalities, with the ones around your home preselected.",
+        "data": {
+          "area": "State"
+        }
+      },
+      "regions": {
+        "title": "Mosquito Watch {country}",
+        "description": "Source: {source}.\n\nThe regions around your home location are preselected; change them any time under *Configure*. Each region and disease is one request every 6 hours.",
+        "data": {
+          "regions": "Regions",
           "diseases": "Diseases"
         }
       }
     },
     "error": {
-      "cannot_connect": "The DDC surveillance dashboard could not be reached. Try again later.",
-      "no_province": "Pick at least one province.",
+      "cannot_connect": "The data source could not be reached. Try again later.",
+      "no_region": "Pick at least one region.",
       "no_disease": "Pick at least one disease."
     },
     "abort": {
-      "already_configured": "These provinces are already set up."
+      "already_configured": "These regions are already set up.",
+      "cannot_connect": "The data source could not be reached. Try again later."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Settings",
-        "description": "Every province and disease is one download from the DDC dashboard every 6 hours (about 10 s each).\n\nThe province alert switches on when a disease reaches the alert level. For the local breeding outlook, pick a rain sensor (amount in mm or rate in mm/h) and optionally outdoor temperature and humidity; it reads their last 14 days from the recorder.",
+        "description": "Source: {source}.\n\nThe region alert switches on when a disease reaches the alert level. For the local breeding outlook, pick a rain sensor (amount in mm or rate in mm/h) and optionally outdoor temperature and humidity; it reads their last 14 days from the recorder.",
         "data": {
-          "provinces": "Provinces",
+          "regions": "Regions",
           "diseases": "Diseases",
           "alert_level": "Alert from level",
           "rain_entity": "Rain sensor (breeding outlook)",
@@ -35,7 +50,7 @@
       }
     },
     "error": {
-      "no_province": "Pick at least one province.",
+      "no_region": "Pick at least one region.",
       "no_disease": "Pick at least one disease."
     }
   },

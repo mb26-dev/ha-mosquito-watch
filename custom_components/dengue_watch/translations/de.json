@@ -2,40 +2,55 @@
   "config": {
     "step": {
       "user": {
-        "title": "Mosquito Watch Thailand",
-        "description": "Wöchentliche Fälle von Krankheiten, die Mücken übertragen (Dengue, Malaria, Chikungunya, Zika), pro Provinz aus der digitalen Krankheitsüberwachung der Seuchenschutzbehörde DDC (Report 506), verglichen mit dem Median der fünf Vorjahre. Deine Provinz und ihre Nachbarn sind vorausgewählt. Inoffizielle Integration, nicht mit der DDC verbunden.",
+        "title": "Mosquito Watch",
+        "description": "Wöchentliche Fälle von Krankheiten, die Mücken übertragen, pro Region aus der nationalen Krankheitsüberwachung, verglichen mit den Vorjahren. Wähle das Land deiner Quelle. Inoffizielle Integration, mit keiner Gesundheitsbehörde verbunden.",
         "data": {
-          "provinces": "Provinzen",
+          "country": "Land und Quelle"
+        }
+      },
+      "state": {
+        "title": "Brasilien: Bundesstaat",
+        "description": "InfoDengue veröffentlicht jede Gemeinde. Wähle zuerst den Bundesstaat; der nächste Schritt listet seine Gemeinden, die um dein Zuhause sind vorausgewählt.",
+        "data": {
+          "area": "Bundesstaat"
+        }
+      },
+      "regions": {
+        "title": "Mosquito Watch {country}",
+        "description": "Quelle: {source}.\n\nDie Regionen um dein Zuhause sind vorausgewählt; ändern jederzeit unter *Konfigurieren*. Jede Region und Krankheit ist ein Abruf alle 6 Stunden.",
+        "data": {
+          "regions": "Regionen",
           "diseases": "Krankheiten"
         }
       }
     },
     "error": {
-      "cannot_connect": "Das Überwachungs-Dashboard der DDC ist nicht erreichbar. Bitte später erneut versuchen.",
-      "no_province": "Mindestens eine Provinz wählen.",
+      "cannot_connect": "Die Datenquelle ist nicht erreichbar. Bitte später erneut versuchen.",
+      "no_region": "Mindestens eine Region wählen.",
       "no_disease": "Mindestens eine Krankheit wählen."
     },
     "abort": {
-      "already_configured": "Diese Provinzen sind bereits eingerichtet."
+      "already_configured": "Diese Regionen sind bereits eingerichtet.",
+      "cannot_connect": "Die Datenquelle ist nicht erreichbar. Bitte später erneut versuchen."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Einstellungen",
-        "description": "Jede Provinz und Krankheit ist ein Abruf beim DDC-Dashboard alle 6 Stunden (je etwa 10 s).\n\nDer Provinz-Alarm schaltet ein, sobald eine Krankheit die Alarmstufe erreicht. Für die lokale Brut-Prognose einen Regensensor wählen (Menge in mm oder Rate in mm/h), optional Außentemperatur und -feuchte; gelesen werden die letzten 14 Tage aus dem Recorder.",
+        "description": "Quelle: {source}.\n\nDer Regions-Alarm schaltet ein, sobald eine Krankheit die Alarmstufe erreicht. Für die lokale Brut-Prognose einen Regensensor wählen (Menge in mm oder Rate in mm/h), optional Außentemperatur und -feuchte; gelesen werden die letzten 14 Tage aus dem Recorder.",
         "data": {
-          "provinces": "Provinzen",
+          "regions": "Regionen",
           "diseases": "Krankheiten",
           "alert_level": "Alarm ab Stufe",
           "rain_entity": "Regensensor (Brut-Prognose)",
           "temperature_entity": "Außentemperatur",
-          "humidity_entity": "Außenluftfeuchte"
+          "humidity_entity": "Außenfeuchte"
         }
       }
     },
     "error": {
-      "no_province": "Mindestens eine Provinz wählen.",
+      "no_region": "Mindestens eine Region wählen.",
       "no_disease": "Mindestens eine Krankheit wählen."
     }
   },
