@@ -69,6 +69,22 @@ def test_rio_dengue_level():
     assert st.scheme == "mmwr"
 
 
+def test_reporting_gap_is_not_zero_cases():
+    # Sao Goncalo (RJ), Dec 2026: 5-9 cases a week, then four weeks of 0 - not reported yet
+    series = {2025: {w: 6.0 for w in range(1, 54)}, 2026: {w: 8.0 for w in range(1, 45)}}
+    series[2026].update({45: 0.0, 46: 0.0, 47: 0.0, 48: 0.0})
+    for y in range(2021, 2025):
+        series[y] = {w: 6.0 for w in range(1, 53)}
+    st = sv.evaluate(series, date(2026, 12, 12), scheme=sv.MMWR)
+    assert st.last_week == (2026, 44)
+    assert st.level == sv.LEVEL_NORMAL
+    # a small place with only the odd case keeps its zeros
+    quiet = {y: {10: 1.0} for y in range(2021, 2026)}
+    quiet[2026] = {w: 0.0 for w in range(1, 49)}
+    quiet[2026][40] = 1.0
+    assert sv.evaluate(quiet, date(2026, 12, 12), scheme=sv.MMWR).last_week == (2026, 48)
+
+
 def test_idengue():
     day, values = src.parse_idengue((FIX / "idengue_2026-12-11.html").read_text())
     assert day == date(2026, 12, 11)

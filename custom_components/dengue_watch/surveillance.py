@@ -221,13 +221,30 @@ def is_dense(series: dict[int, dict[int, float]], today: date, scheme: WeekSchem
 
 
 def newest_week(series: dict[int, dict[int, float]], today: date, scheme: WeekScheme = CALENDAR) -> tuple[int, int]:
-    """Newest complete week with a value; the export may lag up to 2 weeks."""
+    """Newest complete week with a value; the export may lag up to 2 weeks.
+
+    A run of weeks with exactly 0 cases right after steady activity (at least 3 a week on
+    average in the 8 weeks before) is a municipality that has not reported yet, not an end
+    of the outbreak: the newest week is then the last one with cases (at most 6 weeks back).
+    """
     cur_year, cur_week = scheme.epi_week(today)
     last = scheme.shift(cur_year, cur_week, -1)
     for _ in range(2):
         if series.get(last[0], {}).get(last[1]) is not None:
             break
         last = scheme.shift(last[0], last[1], -1)
+    value = lambda yw: series.get(yw[0], {}).get(yw[1])  # noqa: E731
+    probe, zeros = last, 0
+    while zeros < 6 and value(probe) == 0:
+        probe, zeros = scheme.shift(probe[0], probe[1], -1), zeros + 1
+    if zeros >= 2 and value(probe):
+        before, cur = [], probe
+        for _ in range(8):
+            v = value(cur)
+            before.append(v or 0.0)
+            cur = scheme.shift(cur[0], cur[1], -1)
+        if sum(before) / 8 >= 3:
+            return probe
     return last
 
 
