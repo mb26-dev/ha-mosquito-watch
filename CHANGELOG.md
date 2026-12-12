@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 - unreleased
+## 0.4.0 - 2026-12-12
 
 Mosquito Watch Thailand is now **Mosquito Watch** and covers four countries.
 

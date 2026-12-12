@@ -160,6 +160,10 @@ INFODENGUE = "https://info.dengue.mat.br/api/alertcity"
 IBGE = "https://servicodados.ibge.gov.br/api"
 
 
+def _parse_infodengue_text(text: str) -> tuple[Series, dict]:
+    return parse_infodengue(json.loads(text))
+
+
 def _encode_mesh(text: str) -> dict[str, str]:
     """IBGE GeoJSON of a state's municipalities -> {geocode: encoded outline} (runs in an executor)."""
     mesh = {}
@@ -209,7 +213,7 @@ class BrazilProvider(Provider):
     async def async_regions(self) -> dict[str, Region]:
         text = await _get(self.session, f"{IBGE}/v1/localidades/estados/{self.area}/municipios?orderBy=nome", "application/json")
         try:
-            items = json.loads(text)
+            items = await asyncio.get_running_loop().run_in_executor(None, json.loads, text)
         except ValueError as err:
             raise ProviderError(f"unexpected IBGE answer: {err}") from err
         try:
@@ -232,8 +236,8 @@ class BrazilProvider(Provider):
         url = (f"{INFODENGUE}?geocode={quote(region)}&disease={quote(disease)}&format=json"
                f"&ew_start={ew_start}&ew_end=53&ey_start={ey_start}&ey_end={year + 1}")
         text = await _get(self.session, url, "application/json")
-        try:
-            return parse_infodengue(json.loads(text))
+        try:  # a full history is a few hundred kB of JSON: parse it off the event loop
+            return await asyncio.get_running_loop().run_in_executor(None, _parse_infodengue_text, text)
         except (ValueError, SourceParseError) as err:
             raise ProviderError(f"unexpected InfoDengue answer: {err}") from err
 
@@ -281,8 +285,9 @@ class MalaysiaProvider(Provider):
         return await _bundled_regions("MY", {rid: (name, None) for rid, (name, _) in MALAYSIA_STATES.items()})
 
     async def async_snapshot(self) -> Snapshot:
+        page = await _get(self.session, IDENGUE, "text/html")
         try:
-            day, rows = parse_idengue(await _get(self.session, IDENGUE, "text/html"))
+            day, rows = await asyncio.get_running_loop().run_in_executor(None, parse_idengue, page)
         except SourceParseError as err:
             raise ProviderError(str(err)) from err
         values = {}
@@ -338,7 +343,7 @@ class UnitedStatesProvider(Provider):
         table = await _get(self.session, CDC + "Cases_by_Jurisdiction_Current.csv", "text/csv")
         bites = await _get(self.session, CDC + "Data_Bites_Current.csv", "text/csv")
         try:
-            year, cutoff, counts = parse_cdc(table, bites)
+            year, cutoff, counts = await asyncio.get_running_loop().run_in_executor(None, parse_cdc, table, bites)
         except (SourceParseError, ValueError) as err:
             raise ProviderError(str(err)) from err
         if cutoff is None:

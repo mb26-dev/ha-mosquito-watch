@@ -55,8 +55,8 @@ class DengueApi:
             if text.strip().count("\n") < 1:
                 empty = True  # header only or nothing: no case in five years
                 continue
-            try:
-                return parse_csv(text)
+            try:  # parse off the event loop
+                return await asyncio.get_running_loop().run_in_executor(None, parse_csv, text)
             except SurveillanceParseError as err:
                 last_error = err
         if empty and last_error is None:

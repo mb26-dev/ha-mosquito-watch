@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.jpg" alt="Mosquito Watch" width="100%">
+  <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/banner.jpg" alt="Mosquito Watch" width="100%">
 </p>
 
 <p align="center">
@@ -8,18 +8,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hacs/integration"><img src=".github/badge-hacs.svg" alt="HACS Custom"></a>
-  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src=".github/badge-release.svg" alt="Release"></a>
-  <img src=".github/badge-ha.svg" alt="Home Assistant 2024.8+">
-  <a href="LICENSE"><img src=".github/badge-license.svg" alt="License MIT"></a>
-  <a href="https://ko-fi.com/mb26dev"><img src=".github/badge-kofi.svg" alt="Ko-fi"></a>
+  <a href="https://github.com/hacs/integration"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-hacs.svg" alt="HACS Custom"></a>
+  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-release.svg" alt="Release v0.4.0"></a>
+  <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-ha.svg" alt="Home Assistant 2024.8+">
+  <a href="LICENSE"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-license.svg" alt="License MIT"></a>
+  <a href="https://ko-fi.com/mb26dev"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-kofi.svg" alt="Ko-fi"></a>
 </p>
 
 ## 📸 Screenshots
 
-<p align="center"><img src="docs/images/card.png" alt="Mosquito Watch card, Thailand: provinces around Krabi" width="820"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card.png" alt="Mosquito Watch card, Thailand: provinces around Krabi" width="820"></p>
 
-<p align="center"><img src="docs/images/card-brazil.png" alt="Mosquito Watch card, Brazil: municipalities of Rio de Janeiro" width="820"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-brazil.png" alt="Mosquito Watch card, Brazil: municipalities of Rio de Janeiro" width="820"></p>
 
 ---
 

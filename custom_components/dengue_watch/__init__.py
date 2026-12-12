@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gzip
+import json
 import logging
 from pathlib import Path
 
@@ -70,8 +72,15 @@ class OutlinesView(HomeAssistantView):
             context.update(outlines["context"])
         for key in regions:
             context.pop(key, None)
-        return self.json({"country": country, "regions": regions, "context": context},
-                         headers={"Cache-Control": "private, max-age=3600"})
+        payload = {"country": country, "regions": regions, "context": context}
+        # a few hundred kB for a Brazilian state: serialise and compress off the event loop
+        body = await hass.async_add_executor_job(_encode_body, payload)
+        return web.Response(body=body, content_type="application/json",
+                            headers={"Content-Encoding": "gzip", "Cache-Control": "private, max-age=3600"})
+
+
+def _encode_body(payload: dict) -> bytes:
+    return gzip.compress(json.dumps(payload, separators=(",", ":")).encode(), compresslevel=6)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DengueConfigEntry) -> bool:
