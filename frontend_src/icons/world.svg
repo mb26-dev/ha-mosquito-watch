@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+ <radialGradient id="world_ocean" cx="35%" cy="28%" r="72%">
+<stop offset="0%" stop-color="#1d3b66"/>
+<stop offset="55%" stop-color="#0f213d"/>
+<stop offset="100%" stop-color="#071021"/>
+</radialGradient>
+<linearGradient id="world_gold" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#f7df8b"/>
+<stop offset="50%" stop-color="#d4af37"/>
+<stop offset="100%" stop-color="#8c6d14"/>
+</linearGradient>
+<linearGradient id="world_rim" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#7ab8ff" stop-opacity="0.72"/>
+<stop offset="50%" stop-color="#d4af37" stop-opacity="0.58"/>
+<stop offset="100%" stop-color="#13294b" stop-opacity="0.45"/>
+</linearGradient>
+<radialGradient id="world_gloss" cx="30%" cy="24%" r="52%">
+<stop offset="0%" stop-color="#ffffff" stop-opacity="0.42"/>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</radialGradient>
+<clipPath id="world_clip">
+<circle cx="32" cy="32" r="26.5"/>
+</clipPath>
+  </defs>
+ <g>
+<circle cx="32" cy="32" r="26.5" fill="url(#world_ocean)"/>
+<g clip-path="url(#world_clip)">
+<ellipse cx="32" cy="32" rx="26.5" ry="9.5" fill="none" stroke="#6aa6e8" stroke-opacity="0.34" stroke-width="2.2"/>
+<ellipse cx="32" cy="32" rx="13" ry="26.5" fill="none" stroke="#6aa6e8" stroke-opacity="0.34" stroke-width="2.2"/>
+<line x1="5.5" y1="32" x2="58.5" y2="32" stroke="#6aa6e8" stroke-opacity="0.3" stroke-width="2.2"/>
+<line x1="32" y1="5.5" x2="32" y2="58.5" stroke="#6aa6e8" stroke-opacity="0.26" stroke-width="2.2"/>
+<path d="M 4 13 L 23 11 L 26 16 L 22 22 L 18 26 L 20 30 L 17 32 L 12 28 L 7 25 L 4 20 Z"
+fill="url(#world_gold)"/>
+<path d="M 18 33 L 25 35 L 28 41 L 24 49 L 19 56 L 16 53 L 16 42 L 15 36 Z"
+fill="url(#world_gold)"/>
+<path d="M 27 7 L 35 7 L 33 13 L 28 13 Z"
+fill="url(#world_gold)"/>
+<path d="M 38 11 L 55 10 L 58 18 L 52 21 L 46 21 L 41 23 L 37 21 L 38 16 L 42 15 Z"
+fill="url(#world_gold)"/>
+<path d="M 36 25 L 47 24 L 54 29 L 55 36 L 50 45 L 45 53 L 41 51 L 40 41 L 35 35 L 34 29 Z"
+fill="url(#world_gold)"/>
+<circle cx="32" cy="32" r="26.5" fill="url(#world_gloss)"/>
+</g>
+<circle cx="32" cy="32" r="26.5" fill="none" stroke="url(#world_rim)" stroke-width="2.6"/>
+</g>
+</svg>

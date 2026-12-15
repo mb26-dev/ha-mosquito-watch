@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 - 2026-12-15
+
+- **World source:** monthly dengue for 85 countries and territories from the Global Dengue Observatory (LSHTM), based on WHO, PAHO and WHO SEARO reports, with the average past season as baseline and the observatory's nowcast for months not reported yet (marked as estimate).
+- **Travel check:** `select.mosquito_trip_destination`, `date.mosquito_trip_date` and `sensor.mosquito_trip_check` (off season, season, peak season), plus a destination button and a travel panel in the card.
+- **Singapore:** NEA weekly cases and NEA's year total, active dengue clusters from data.gov.sg on the map, `sensor.dengue_singapore_clusters` with the nearest cluster.
+- Card: world map with small islands as dots and labels that do not overlap, months instead of weeks, season progress, country names in the user's language, new icon set.
+- Notification blueprint for all regions and diseases; the level event carries `period`.
+- Diagnostics download and a repair notice when a source has not answered for three days.
+- HACS no longer limits the integration to the countries of its detailed sources.
+
 ## 0.4.0 - 2026-12-12
 
 Mosquito Watch Thailand is now **Mosquito Watch** and covers four countries.

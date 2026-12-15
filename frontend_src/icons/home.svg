@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="home_glow" cx="50%" cy="52%" r="50%">
+      <stop offset="0%" stop-color="#ffd54f" stop-opacity="0.45"/>
+      <stop offset="65%" stop-color="#d4af37" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#d4af37" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="home_gold_body" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f7df8b"/>
+      <stop offset="50%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#876812"/>
+    </linearGradient>
+    <linearGradient id="home_roof_gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff2b8"/>
+      <stop offset="45%" stop-color="#e3be49"/>
+      <stop offset="100%" stop-color="#9c7916"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <circle cx="32" cy="34" r="29" fill="url(#home_glow)"/>
+    <path d="M 15 30 L 32 16.5 L 49 30 L 49 51 C 49 53.5 47 55.5 44.5 55.5 L 19.5 55.5 C 17 55.5 15 53.5 15 51 Z"
+          fill="url(#home_gold_body)" stroke="#fff0b3" stroke-opacity="0.55" stroke-width="2"/>
+    <path d="M 27 55.5 L 27 41.5 C 27 39.2 28.8 37.5 31 37.5 L 33 37.5 C 35.2 37.5 37 39.2 37 41.5 L 37 55.5 Z"
+          fill="#1b1811" stroke="#fae18c" stroke-opacity="0.5" stroke-width="1.8"/>
+    <path d="M 8 31.5 L 32 11.5 L 56 31.5" fill="none" stroke="url(#home_roof_gold)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 11 29.2 L 32 11.8 L 53 29.2" fill="none" stroke="#fffbe6" stroke-opacity="0.7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

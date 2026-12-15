@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="trip_globe_bg" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#1d6a78"/>
+      <stop offset="55%" stop-color="#0f3e4a"/>
+      <stop offset="100%" stop-color="#072129"/>
+    </radialGradient>
+    <linearGradient id="trip_globe_rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4fc3f7" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#0d3b46" stop-opacity="0.3"/>
+    </linearGradient>
+    <linearGradient id="trip_plane_gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0b3"/>
+      <stop offset="40%" stop-color="#e6c353"/>
+      <stop offset="100%" stop-color="#9e7b18"/>
+    </linearGradient>
+    <linearGradient id="trip_arc" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d4af37" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#ffe58f" stop-opacity="0.95"/>
+    </linearGradient>
+    <radialGradient id="trip_gloss" cx="32%" cy="25%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="trip_globe_clip">
+      <circle cx="26" cy="39" r="19"/>
+    </clipPath>
+  </defs>
+  <g>
+    <circle cx="26" cy="39" r="19" fill="url(#trip_globe_bg)" stroke="url(#trip_globe_rim)" stroke-width="2.5"/>
+    <g clip-path="url(#trip_globe_clip)">
+      <path d="M 12 31 C 17 28, 23 30, 24 35 C 25 39, 19 42, 20 47 C 21 51, 15 53, 12 49 Z" fill="#2a8c9e" fill-opacity="0.55"/>
+      <path d="M 30 27 C 36 27, 42 32, 40 38 C 38 43, 32 42, 31 37 Z" fill="#2a8c9e" fill-opacity="0.5"/>
+      <ellipse cx="26" cy="39" rx="19" ry="7.5" fill="none" stroke="#4fc3f7" stroke-opacity="0.28" stroke-width="1.8"/>
+      <ellipse cx="26" cy="39" rx="8.5" ry="19" fill="none" stroke="#4fc3f7" stroke-opacity="0.28" stroke-width="1.8"/>
+      <circle cx="26" cy="39" r="19" fill="url(#trip_gloss)"/>
+    </g>
+    <path d="M 12 29 A 24 24 0 0 1 42 15" fill="none" stroke="url(#trip_arc)" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="4 4.5"/>
+    <g transform="translate(47, 15) rotate(-32)">
+      <path d="M 11 0 C 11 -1.8 7.5 -2.6 3.5 -2.6 L -3.5 -11.5 L -6.8 -11.5 L -2.5 -2.6 L -8.5 -2.2 L -11.2 -5.8 L -13.4 -5.8 L -11.6 0 L -13.4 5.8 L -11.2 5.8 L -8.5 2.2 L -2.5 2.6 L -6.8 11.5 L -3.5 11.5 L 3.5 2.6 C 7.5 2.6 11 1.8 11 0 Z"
+            fill="url(#trip_plane_gold)" stroke="#6e530c" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M 8.5 -0.6 L -1.5 -0.6" stroke="#fff9db" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

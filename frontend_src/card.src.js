@@ -6,6 +6,9 @@
  * from Natural Earth admin 0, Singapore dengue clusters from NEA (data.gov.sg). */
 const MW_VERSION = "0.5.0";
 const MW_ICON = "/*__ICON__*/";
+const IC = /*__ICONS__*/{}; // small icons of the card (frontend_src/icons)
+const SEASON_ICON = { off_season: "season_off", in_season: "season_in", peak_season: "season_peak" };
+const ic = (name, cls = "ic") => (IC[name] ? `<img class="${cls}" src="${IC[name]}" alt="">` : "");
 
 const LEVEL_COLOR = { low: "#4fc3f7", normal: "#66bb6a", elevated: "#ffb300", high: "#ef5350", unknown: "#78909c" };
 const LEVEL_RANK = { unknown: -1, low: 0, normal: 1, elevated: 2, high: 3 };
@@ -355,7 +358,7 @@ class MosquitoWatchCard extends HTMLElement {
       return `<button class="tab ${d === this._disease ? "on" : ""}" data-d="${esc(d)}"><i style="background:${LEVEL_COLOR[worst]}"></i>${esc(dn(d))}<span>${sum}</span></button>`;
     }).join("");
     const ctyRow = countries.length > 1
-      ? `<div class="cty">${countries.map((c) => `<button class="${c === this._country ? "on" : ""}" data-c="${esc(c)}">${esc((T.country || {})[c] || c)}</button>`).join("")}</div>` : "";
+      ? `<div class="cty">${countries.map((c) => `<button class="${c === this._country ? "on" : ""}" data-c="${esc(c)}">${c === "XW" ? ic("world") : ""}${esc((T.country || {})[c] || c)}</button>`).join("")}</div>` : "";
     const levels = ["low", "normal", "elevated", "high"].concat(Object.values(dm).some((r) => r.state === "unknown") ? ["unknown"] : []);
 
     this.shadowRoot.innerHTML = `<style>${CSS}</style>
@@ -507,7 +510,7 @@ class MosquitoWatchCard extends HTMLElement {
     return `<div class="det" style="--c:${col}">
       <div class="dh"><div><b>${esc(pn(a.region))}</b><span>${esc(sub && sub !== pn(a.region) ? sub : "")}</span></div>
         <span class="badge" data-more="${esc(r.id)}">${esc(T.lvl[r.state])}</span></div>
-      <div class="big"><b>${esc(a.monthly ? fmtN(a.cases_last_4_weeks) : a.cases_last_4_weeks)}</b><span>${esc(a.monthly ? T.casesM : exp == null && a.baseline === "recent" ? T.soFar : T.cases4)}${a.monthly && a.estimated ? ` <i class="est">${esc(T.est)}</i>` : ""}<br><em>${usual} · ${arrow} ${esc(T.trend[a.trend] || "")}</em></span></div>
+      <div class="big"><b>${esc(a.monthly ? fmtN(a.cases_last_4_weeks) : a.cases_last_4_weeks)}</b><span>${esc(a.monthly ? T.casesM : exp == null && a.baseline === "recent" ? T.soFar : T.cases4)}${a.monthly && a.estimated ? ` <i class="est">${ic("estimate")}${esc(T.est)}</i>` : ""}<br><em>${usual} · ${a.trend === "rising" ? ic("trend_up") : a.trend === "falling" ? ic("trend_down") : arrow} ${esc(T.trend[a.trend] || "")}</em></span></div>
       <div class="chart"><svg viewBox="0 0 100 52" preserveAspectRatio="none">${bars}${line ? `<path d="${line}" class="med"/>` : ""}</svg>
         <div class="cl"><span>${esc(a.monthly ? T.months12 : T.weeks12)}</span>${medLabel && hasMedian ? `<span><i class="mdl"></i>${esc(medLabel)}</span>` : ""}</div></div>
       ${a.monthly ? this._seasonLine(a, T) : ""}
@@ -527,13 +530,13 @@ class MosquitoWatchCard extends HTMLElement {
     const sc = a.season ? SEASON_COLOR[a.season] : "rgba(255,255,255,.4)";
     const so = a.season_cases != null && a.season_expected != null
       ? T.seasonSoFar.replace("{a}", fmtN(a.season_cases)).replace("{b}", fmtN(a.season_expected)) : "";
-    return `<div class="sea"><div class="sh"><span>${esc(T.season)}</span>${a.season ? `<b style="color:${sc}">${esc(T.seasonState[a.season])}</b>` : ""}</div>
+    return `<div class="sea"><div class="sh"><span>${ic("season")}${esc(T.season)}</span>${a.season ? `<b style="color:${sc}">${ic(SEASON_ICON[a.season])}${esc(T.seasonState[a.season])}</b>` : ""}</div>
       ${pct != null ? `<div class="sbar"><i style="width:${Math.min(100, pct)}%;background:${sc}"></i></div><div class="sl"><span>${esc(T.seasonLine.replace("{p}", String(pct)))}</span><span>${esc(so)}</span></div>` : ""}</div>`;
   }
 
   _tripButton(a, T) {
     const on = this._tripSel && this._tripSel.state === a.nameEn;
-    return `<button class="tripbtn ${on ? "on" : ""}" data-trip="${esc(a.nameEn)}">✈ ${esc(on ? T.tripOn : T.tripSet)}</button>`;
+    return `<button class="tripbtn ${on ? "on" : ""}" data-trip="${esc(a.nameEn)}">${ic("trip")}${esc(on ? T.tripOn : T.tripSet)}</button>`;
   }
 
   _tripPanel(T, dm) {
@@ -553,8 +556,8 @@ class MosquitoWatchCard extends HTMLElement {
     const iso = word(a.destination_code);
     const mName = this._monthName(month);
     return `<div class="trip" style="--c:${col}">
-      <div class="th"><span>✈ ${esc(T.trip)}</span><b ${dm[iso] ? `data-p="${esc(iso)}"` : ""}>${esc(regionName(this._lang, a.destination_iso2, a.destination || ""))}</b></div>
-      <div class="tr"><span class="badge">${esc(T.seasonState[s.state])}</span><em>${esc(T.tripMonth.replace("{m}", mName))}</em>
+      <div class="th"><span>${ic("trip", "ic ic-l")}${esc(T.trip)}</span><b ${dm[iso] ? `data-p="${esc(iso)}"` : ""}>${esc(regionName(this._lang, a.destination_iso2, a.destination || ""))}</b></div>
+      <div class="tr"><span class="badge">${ic(SEASON_ICON[s.state])}${esc(T.seasonState[s.state])}</span><em>${esc(T.tripMonth.replace("{m}", mName))}</em>
         ${lvl ? `<span class="now"><i style="background:${LEVEL_COLOR[lvl]}"></i>${esc(T.tripNow)}: ${esc(T.lvl[lvl])}${a.current_ratio != null ? ` ×${Number(a.current_ratio)}` : ""}</span>` : ""}</div>
       <svg viewBox="0 0 100 34" preserveAspectRatio="none">${bars}</svg>
       <div class="cl"><span>${esc(T.avgSeason)}</span><span>${Array.isArray(a.peak_months) && a.peak_months.length ? `${esc(T.peakMonths)}: ${a.peak_months.map((m) => esc(this._monthName(Number(m)).slice(0, 3))).join(", ")}` : ""}</span></div>
@@ -567,7 +570,7 @@ class MosquitoWatchCard extends HTMLElement {
     const a = s.attributes;
     const n = Math.round(Number(a.cases_in_clusters) || 0), c = Math.round(Number(s.state) || 0);
     const km = Number(a.nearest_cluster_km);
-    return `<div class="clus"><b>${esc(T.clusters)}</b><span>${esc(T.clusterCases.replace("{n}", String(n)).replace("{c}", String(c)))}</span>
+    return `<div class="clus"><b>${ic("cluster")}${esc(T.clusters)}</b><span>${esc(T.clusterCases.replace("{n}", String(n)).replace("{c}", String(c)))}</span>
       ${Number.isFinite(km) && a.nearest_cluster ? `<em>${esc(T.nearest.replace("{km}", km.toFixed(1)).replace("{loc}", String(a.nearest_cluster)))}</em>` : ""}</div>`;
   }
 
@@ -657,6 +660,12 @@ ha-card { overflow: hidden; background: linear-gradient(160deg, #15161a 0%, #101
 .bar u { position: absolute; left: 40%; top: -2px; bottom: -2px; border-left: 1px dashed rgba(212,175,55,.7); }
 .rv { font-weight: 700; font-variant-numeric: tabular-nums; }
 .rv small { opacity: .5; font-weight: 400; }
+.ic { width: 18px; height: 18px; vertical-align: -4px; margin-right: 5px; flex: none; }
+.ic.ic-l { width: 22px; height: 22px; vertical-align: -6px; }
+.badge .ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.big em .ic { width: 15px; height: 15px; vertical-align: -3px; margin-right: 2px; }
+.est .ic { width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
+.cty .ic { width: 15px; height: 15px; vertical-align: -3px; }
 .pv.isl { stroke-width: 2; fill-opacity: .55; }
 .clu path { fill: rgba(239,83,80,.35); stroke: #ef5350; stroke-width: 1.2; }
 .clu circle { fill: #ef5350; stroke: #111; stroke-width: 1.2; }

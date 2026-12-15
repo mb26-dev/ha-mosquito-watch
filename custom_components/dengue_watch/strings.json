@@ -89,7 +89,7 @@
         "name": "Dengue clusters"
       },
       "trip": {
-        "name": "Trip check",
+        "name": "Season check",
         "state": {
           "off_season": "Off season",
           "in_season": "In season",
@@ -104,12 +104,12 @@
     },
     "select": {
       "trip_destination": {
-        "name": "Trip destination"
+        "name": "Destination"
       }
     },
     "date": {
       "trip_date": {
-        "name": "Trip date"
+        "name": "Date"
       }
     }
   },

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="estimate_gold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fae18c"/>
+      <stop offset="50%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#8f6f14"/>
+    </linearGradient>
+    <linearGradient id="estimate_bar_muted" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8b7328"/>
+      <stop offset="100%" stop-color="#4d3f14"/>
+    </linearGradient>
+    <linearGradient id="estimate_sparkle" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#ffe082"/>
+      <stop offset="100%" stop-color="#d4af37"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <line x1="7" y1="56" x2="57" y2="56" stroke="#d4af37" stroke-opacity="0.55" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="9" y="37" width="9.5" height="16" rx="2.5" fill="url(#estimate_bar_muted)"/>
+    <rect x="21.5" y="29" width="9.5" height="24" rx="2.5" fill="url(#estimate_gold)"/>
+    <line x1="23.5" y1="31.5" x2="29" y2="31.5" stroke="#fff7d6" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round"/>
+    <rect x="34" y="21" width="9.5" height="32" rx="2.5" fill="url(#estimate_gold)"/>
+    <line x1="36" y1="23.5" x2="41.5" y2="23.5" stroke="#fff7d6" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round"/>
+    <rect x="46.5" y="16" width="9.5" height="37" rx="2.5" fill="#d4af37" fill-opacity="0.26"
+          stroke="#fae18c" stroke-width="2.5" stroke-dasharray="4 3"/>
+    <path d="M 51.2 4.5 L 52.8 9.2 L 57.5 10.8 L 52.8 12.4 L 51.2 17.1 L 49.6 12.4 L 44.9 10.8 L 49.6 9.2 Z"
+          fill="url(#estimate_sparkle)"/>
+    <circle cx="43.5" cy="6.5" r="1.6" fill="#ffe082"/>
+  </g>
+</svg>

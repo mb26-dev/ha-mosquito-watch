@@ -4,12 +4,12 @@
 
 <p align="center">
   <b>Are mosquito-borne diseases unusually high around you right now?</b><br>
-  Weekly cases of dengue, malaria, chikungunya and Zika from national disease surveillance, per region, against the years before - with a map card for Home Assistant. Thailand, Brazil, Malaysia and the United States including Puerto Rico.
+  Weekly cases of dengue, malaria, chikungunya and Zika from national disease surveillance, per region, against the years before - with a map card for Home Assistant. In detail for Thailand, Brazil, Malaysia, Singapore and the United States including Puerto Rico, and monthly for 85 countries worldwide with a travel check.
 </p>
 
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-hacs.svg" alt="HACS Custom"></a>
-  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-release.svg" alt="Release v0.4.0"></a>
+  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-release.svg" alt="Release v0.5.0"></a>
   <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-ha.svg" alt="Home Assistant 2024.8+">
   <a href="LICENSE"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-license.svg" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-kofi.svg" alt="Ko-fi"></a>
@@ -17,9 +17,13 @@
 
 ## 📸 Screenshots
 
+<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-world.png" alt="Mosquito Watch card, world view: dengue per country in Southeast Asia with season and travel check" width="820"></p>
+
 <p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card.png" alt="Mosquito Watch card, Thailand: provinces around Krabi" width="820"></p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-brazil.png" alt="Mosquito Watch card, Brazil: municipalities of Rio de Janeiro" width="820"></p>
+| Singapore: weekly cases and dengue clusters | Brazil: municipalities of Rio de Janeiro |
+|---|---|
+| <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-singapore.png" alt="Mosquito Watch card, Singapore with active dengue clusters" width="400"> | <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-brazil.png" alt="Mosquito Watch card, Brazil: municipalities of Rio de Janeiro" width="400"> |
 
 ---
 
@@ -35,11 +39,15 @@ Mosquito apps and weather cards can tell you when conditions favour mosquitoes. 
 | 🇹🇭 Thailand | Department of Disease Control, Digital Disease Surveillance (Report 506) | 77 provinces | dengue, malaria, chikungunya, Zika | 5 years, weekly |
 | 🇧🇷 Brazil | [InfoDengue](https://info.dengue.mat.br) (Fiocruz / FGV, from the Ministry of Health's SINAN notifications) | every municipality (5,570), picked per state | dengue, chikungunya, Zika | 5 years, weekly, with InfoDengue's nowcast of the newest weeks |
 | 🇲🇾 Malaysia | [iDengue](https://idengue.mysa.gov.my) (Ministry of Health, CPRC) | 15 states and federal territories | dengue | daily cases; the integration builds the weekly history itself |
+| 🇸🇬 Singapore | [NEA](https://www.nea.gov.sg) weekly cases and the active dengue clusters ([data.gov.sg](https://data.gov.sg)) | the whole island, clusters as map areas | dengue | the last 7 weeks; the integration keeps adding them to its own history |
 | 🇺🇸 United States | CDC ArboNET, locally acquired dengue | 50 states, DC, Puerto Rico, U.S. Virgin Islands, Guam, American Samoa, Northern Mariana Islands | dengue | year total; the integration builds the weekly history itself |
+| 🌍 World | [Global Dengue Observatory](https://globaldengueobservatory.org) (London School of Hygiene & Tropical Medicine) from WHO, PAHO and WHO SEARO reports | 85 countries and territories: Southeast and South Asia, the Americas and the Caribbean, the Pacific, parts of Africa | dengue | monthly, with the average of past seasons and the observatory's nowcast for months not reported yet |
 
-Malaysia and the United States publish only today's numbers, not a history. For them the level starts as *collecting data* and compares the last 4 weeks with the weeks before them once 6 weeks are recorded; from the third year on it uses the median of the years before, like the other countries.
+Malaysia, Singapore and the United States publish only their latest numbers, not a history. For them the level starts as *collecting data* (Singapore has enough at once) and compares the last 4 weeks with the weeks before them once 6 weeks are recorded; from the third year on it uses the median of the years before, like the other countries.
 
-Checked and not usable yet (no machine-readable regional data): PAHO PLISA for the Americas, Sri Lanka, Singapore's weekly bulletin, Taiwan, Colombia, Argentina, Mexico. Pull requests or hints for more sources are welcome.
+**World:** one country is one region. The level compares the newest month with the average of that calendar month in past seasons. National reports reach WHO with a delay of one to four months; for the months in between the observatory publishes a nowcast, which the integration uses and marks as an estimate (`estimated: true`). Use the world source wherever there is no detailed source, and as a travel check. The Philippines and Indonesia are not in the observatory's file yet.
+
+Checked and not usable yet without a relay (no machine-readable regional data, or not reachable from everywhere): PAHO PLISA, Mexico (weekly case files of 30+ MB), Taiwan CDC, Bangladesh DGHS, Sri Lanka, Peru, Colombia, Argentina, the Philippines. Pull requests or hints for more sources are welcome.
 
 ## ✨ Features
 
@@ -48,7 +56,12 @@ Checked and not usable yet (no machine-readable regional data): PAHO PLISA for t
 - **Level per region and disease:** *below normal*, *normal*, *elevated* or *high* - the last 4 complete weeks against the median of the same weeks in the years before.
 - **Local breeding outlook:** the case counts are one to three weeks old when they arrive. Your own rain, temperature and humidity sensors show earlier whether more mosquitoes are on the way: `low`, `moderate` or `high`, with a score from 0 to 100.
 - **Region alerts and an event for automations:** a binary sensor per region that is on while any disease is elevated (or high, your choice), and the event `dengue_watch_level_changed` whenever a level moves.
-- **Mosquito Watch card** included - no extra install, no YAML: a map of your regions coloured by level, disease tabs, a detail panel with the last 12 weeks against the median, a ranking, and a country switch when you follow more than one country.
+- **World view:** dengue per country for 85 countries, monthly, against the average season, with the share of a typical season reached so far and whether the month is off season, in season or peak season.
+- **Travel check:** pick a destination and a travel date (`select.mosquito_trip_destination`, `date.mosquito_trip_date`, or the ✈ button in the card). `sensor.mosquito_trip_check` tells you whether you travel in the off season, the season or the peak, shows the typical cases per month and the situation there now.
+- **Singapore dengue clusters** on the map, with the cases per cluster and the nearest cluster to your home.
+- **Mosquito Watch card** included - no extra install, no YAML: a map of your regions coloured by level, disease tabs, a detail panel with the last 12 weeks (months in the world view) against the median, a ranking, the travel check and a country switch when you follow more than one country.
+- **Notification blueprint:** one automation for all regions and diseases (see below).
+- **Diagnostics and repairs:** a diagnostics download per entry, and a repair notice when a source has not answered for three days.
 - Gentle on the sources: one request after another with a pause, refreshed every 6 hours, cached on disk so a restart shows the last values at once. Brazil downloads the full history once and then only the last weeks.
 - English, German, Thai, Portuguese (Brazil), Malay and Spanish (Puerto Rico), in the setup, the entities and the card.
 
@@ -82,7 +95,7 @@ After installing, open a dashboard → **Add card** → **Mosquito Watch**. It f
 
 ```yaml
 type: custom:mosquito-watch-card
-country: TH       # optional: TH, BR, MY or US
+country: TH       # optional: TH, BR, MY, SG, US or XW (world)
 disease: dengue   # optional
 ```
 
@@ -98,6 +111,14 @@ One device per region (*Mosquito Watch Krabi*, *Mosquito Watch Rio de Janeiro*),
 | `sensor.<disease>_<region>_cases_last_4_weeks` | Reported cases in the last 4 complete weeks |
 | `sensor.<disease>_<region>_cases_this_year` | Reported cases since the start of the year (disabled by default) |
 
+World entries name their sensors with `world_`, e.g. `sensor.dengue_world_vietnam_level`, and have `sensor.dengue_world_<country>_cases_last_month` instead of the 4 weeks. Extra entities:
+
+| Entity | Content |
+|---|---|
+| `sensor.mosquito_trip_check` | World: `off_season`, `in_season` or `peak_season` for the travel month at the destination; attributes `destination`, `travel_month`, `typical_cases_by_month`, `peak_months`, `current_level`, `current_ratio` |
+| `select.mosquito_trip_destination`, `date.mosquito_trip_date` | World: destination and travel date (without a date the current month counts) |
+| `sensor.dengue_singapore_clusters` | Singapore: number of active dengue clusters; attributes `cases_in_clusters`, `nearest_cluster`, `nearest_cluster_km`, `dengue_clusters` |
+
 Attributes of the level sensors:
 
 | Attribute | Meaning |
@@ -112,6 +133,9 @@ Attributes of the level sensors:
 | `country`, `region`, `region_name`, `region_local`, `disease` | What the sensor is about (`province`, `province_th` as before in Thailand) |
 | `source_alert`, `rt` | Brazil: InfoDengue's own alert colour (1 green to 4 red) and reproduction number |
 | `report_day`, `reported_today` / `reported_this_year` | Malaysia / US: the newest report of the source |
+| `running_week`, `running_week_cases` | Singapore: the week that is still running |
+| `latest_month`, `estimated`, `report_source`, `last_reported_month` | World: newest month, whether it is the observatory's nowcast, its source and the newest month reported by WHO / PAHO / SEARO |
+| `season`, `season_share_typical`, `season_cases`, `season_expected`, `predicted_season_total` | World: off / in / peak season, share of a typical season reached by now, cases this season and usually by now, the observatory's forecast for the whole season |
 
 ### Example: notification when dengue rises
 
@@ -130,9 +154,15 @@ actions:
         Empty standing water and use repellent.
 ```
 
+### Blueprint: notification for every region and disease
+
+[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmb26-dev%2Fha-mosquito-watch%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fdengue_watch%2Flevel_alert.yaml)
+
+Pick your phone, the levels and the diseases; optionally an all-clear when a level falls.
+
 ### Example: one automation for every region and disease
 
-The event `dengue_watch_level_changed` fires when new data moves a level. Its data: `country`, `region`, `region_name`, `disease`, `disease_name`, `from_level`, `to_level`, `rising` (`true`/`false`), `cases_last_4_weeks`, `expected_last_4_weeks`, `ratio`, `entity_id`; in Thailand also `province` and `province_th`.
+The event `dengue_watch_level_changed` fires when new data moves a level. Its data: `country`, `region`, `region_name`, `disease`, `disease_name`, `from_level`, `to_level`, `rising` (`true`/`false`), `cases_last_4_weeks`, `expected_last_4_weeks`, `ratio`, `period` (`4_weeks` or `month`), `entity_id`; in Thailand also `province` and `province_th`.
 
 ```yaml
 triggers:
@@ -188,6 +218,8 @@ One binary sensor per region, `binary_sensor.mosquito_alert_<region>`, is on whi
 - **Thailand:** the DDS dashboard *Disease situation* (รายงานสถานการณ์โรค) of the DDC Division of Epidemiology, one disease of Report 506 and one province per export (dengue = dengue fever, DHF and DSS). Weeks run Sunday to Saturday and restart on 1 January, as on the dashboard.
 - **Brazil:** InfoDengue's `alertcity` API per municipality and disease. Weeks are the epidemiological weeks (SE) of the Ministry of Health. For the newest weeks the integration uses InfoDengue's nowcast, which corrects the reporting delay. Municipality outlines come from the IBGE API once per state and are cached.
 - **Malaysia:** the state table on the iDengue start page (cases reported that day), read every 6 hours and summed per week.
+- **Singapore:** the weekly chart on NEA's dengue page (the last seven E-weeks, Sunday to Saturday like MMWR weeks) and NEA's year total; the cluster outlines from data.gov.sg.
+- **World:** the observatory's CSV (one file, about 180 kB, for every country), read every 6 hours; the GitHub copy of the observatory is the fallback.
 - **United States:** CDC's current dengue data by jurisdiction of residence, locally acquired cases only (travel-associated cases do not mean local transmission). The growth between two CDC updates counts for the week of the later one.
 - **Weeks:** the running week is not complete and is left out; if the newest week has no data yet, the integration steps back.
 - **Baseline:** for every week the median of the same week in up to five years before.
@@ -198,10 +230,11 @@ One binary sensor per region, `binary_sensor.mosquito_alert_<region>`, is on whi
 ```bash
 python tests/test_surveillance.py   # Thai parser, epidemiological weeks, levels (no Home Assistant needed)
 python tests/test_sources.py        # Brazil, Malaysia and US parsers, MMWR weeks, own history, outlines
-python frontend_src/build_geo.py ne_10m_admin_1_states_provinces.geojson   # rebuild the bundled outlines
+python frontend_src/build_geo.py ne_10m_admin_1_states_provinces.geojson ne_10m_admin_0_countries.geojson   # rebuild the bundled outlines
+(cd frontend_src && python build_icons.py)   # rebuild the card icons (frontend_src/icons)
 python frontend_src/build.py        # rebuild the card
 ```
 
 ## 📄 License
 
-MIT - see [LICENSE](LICENSE). Surveillance data © Department of Disease Control, Ministry of Public Health Thailand; InfoDengue (Fiocruz / FGV); Ministry of Health Malaysia / iDengue (MYSA); CDC ArboNET. Province outlines of Thailand from [thailand.json](https://github.com/apisit/thailand.json) by Apisit Toompakdee (MIT), outlines of Malaysia, the United States and the Brazilian states from [Natural Earth](https://www.naturalearthdata.com) (public domain), Brazilian municipalities from [IBGE](https://servicodados.ibge.gov.br), all simplified.
+MIT - see [LICENSE](LICENSE). Surveillance data © Department of Disease Control, Ministry of Public Health Thailand; InfoDengue (Fiocruz / FGV); Ministry of Health Malaysia / iDengue (MYSA); National Environment Agency Singapore (dengue clusters under the Singapore Open Data Licence); CDC ArboNET; Global Dengue Observatory, London School of Hygiene & Tropical Medicine (MIT licence), from WHO, PAHO and WHO SEARO reports. Country outlines from Natural Earth (public domain). Province outlines of Thailand from [thailand.json](https://github.com/apisit/thailand.json) by Apisit Toompakdee (MIT), outlines of Malaysia, the United States and the Brazilian states from [Natural Earth](https://www.naturalearthdata.com) (public domain), Brazilian municipalities from [IBGE](https://servicodados.ibge.gov.br), all simplified.

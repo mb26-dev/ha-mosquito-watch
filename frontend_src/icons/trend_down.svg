@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="trend_down_bg" cx="34%" cy="26%" r="74%">
+      <stop offset="0%" stop-color="#a5d6a7"/>
+      <stop offset="48%" stop-color="#66bb6a"/>
+      <stop offset="100%" stop-color="#1b5e20"/>
+    </radialGradient>
+    <linearGradient id="trend_down_rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c8e6c9" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#1b5e20" stop-opacity="0.5"/>
+    </linearGradient>
+    <radialGradient id="trend_down_gloss" cx="35%" cy="22%" r="48%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g>
+    <circle cx="32" cy="32" r="27" fill="url(#trend_down_bg)" stroke="url(#trend_down_rim)" stroke-width="2.5"/>
+    <ellipse cx="32" cy="18" rx="18" ry="10" fill="url(#trend_down_gloss)"/>
+    <path d="M 19 22 L 30 33 L 36 27 L 45 42 M 34 42 L 45 42 L 45 31" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
