@@ -571,7 +571,7 @@ class MosquitoWatchCard extends HTMLElement {
     const n = Math.round(Number(a.cases_in_clusters) || 0), c = Math.round(Number(s.state) || 0);
     const km = Number(a.nearest_cluster_km);
     return `<div class="clus"><b>${ic("cluster")}${esc(T.clusters)}</b><span>${esc(T.clusterCases.replace("{n}", String(n)).replace("{c}", String(c)))}</span>
-      ${Number.isFinite(km) && a.nearest_cluster ? `<em>${esc(T.nearest.replace("{km}", km.toFixed(1)).replace("{loc}", String(a.nearest_cluster)))}</em>` : ""}</div>`;
+      ${Number.isFinite(km) && km < 60 && a.nearest_cluster ? `<em>${esc(T.nearest.replace("{km}", km.toFixed(1)).replace("{loc}", String(a.nearest_cluster)))}</em>` : ""}</div>`;
   }
 
   _ranking(dm, names, T, pn) {

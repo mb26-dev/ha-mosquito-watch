@@ -437,8 +437,8 @@ class SingaporeProvider(Provider):
 
     async def async_outlines(self, regions: list[str]) -> dict[str, Any]:
         outlines = await _outlines("SG")
-        world = await _outlines("XW")
-        context = {k: world[k] for k in ("MYS",) if k in world}
+        malaysia = await _outlines("MY")  # Johor across the strait, in state detail
+        context = {f"my:{k}": malaysia[k] for k in ("johor",) if k in malaysia}
         return {"regions": {r: outlines[r] for r in regions if r in outlines}, "context": context}
 
     def slug(self, region: str, name: str) -> str:
