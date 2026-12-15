@@ -19,6 +19,8 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-world.png" alt="Mosquito Watch card, world view: dengue per country in Southeast Asia with season and travel check" width="820"></p>
 
+<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-usa.png" alt="Mosquito Watch card, world view: dengue in the United States including Hawaii and Alaska" width="820"></p>
+
 <p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card.png" alt="Mosquito Watch card, Thailand: provinces around Krabi" width="820"></p>
 
 | Singapore: weekly cases and dengue clusters | Brazil: municipalities of Rio de Janeiro |
