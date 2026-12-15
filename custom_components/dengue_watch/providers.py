@@ -55,11 +55,11 @@ class Snapshot:
     kind: str  # "daily" (cases that day) or "cumulative" (cases so far this year)
 
 
-async def _get(session: aiohttp.ClientSession, url: str, accept: str = "*/*") -> str:
+async def _get(session: aiohttp.ClientSession, url: str, accept: str = "*/*", ok: tuple[int, ...] = (200,)) -> str:
     try:
         async with session.get(url, headers={"User-Agent": USER_AGENT, "Accept": accept},
                                timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)) as resp:
-            if resp.status != 200:
+            if resp.status not in ok:
                 raise ProviderError(f"HTTP {resp.status} from {url.split('?')[0]}")
             return await resp.text(encoding="utf-8", errors="replace")
     except (aiohttp.ClientError, asyncio.TimeoutError) as err:
@@ -419,8 +419,16 @@ class SingaporeProvider(Provider):
         from homeassistant.util import dt as dt_util  # noqa: PLC0415
 
         try:
-            meta = json.loads(await _get(self.session, SG_CLUSTERS, "application/json"))
-            url = meta["data"]["url"]
+            url = None
+            for attempt in range(4):  # the portal answers 201 while it prepares the file
+                if attempt:
+                    await asyncio.sleep(3)
+                meta = json.loads(await _get(self.session, SG_CLUSTERS, "application/json", ok=(200, 201)))
+                url = (meta.get("data") or {}).get("url")
+                if url:
+                    break
+            if not url:
+                raise ProviderError("data.gov.sg did not prepare the cluster file")
             text = await _get(self.session, url, "application/geo+json")
             self.clusters = await asyncio.get_running_loop().run_in_executor(None, _encode_clusters, text)
             self.clusters_fetched = dt_util.utcnow().isoformat()
@@ -481,7 +489,8 @@ class WorldProvider(Provider):
     def slug(self, region: str, name: str) -> str:
         from homeassistant.util import slugify  # noqa: PLC0415
 
-        return slugify(name)
+        # "world_" keeps the countries apart from the detailed sources (Singapore, Puerto Rico)
+        return f"world_{slugify(name)}"
 
 
 PROVIDERS: dict[str, type[Provider]] = {
