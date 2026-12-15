@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Mosquito Watch",
-        "description": "Wöchentliche Fälle von Krankheiten, die Mücken übertragen, pro Region aus der nationalen Krankheitsüberwachung, verglichen mit den Vorjahren. Wähle das Land deiner Quelle. Inoffizielle Integration, mit keiner Gesundheitsbehörde verbunden.",
+        "description": "Wöchentliche Fälle von Krankheiten, die Mücken übertragen, pro Region aus der nationalen Krankheitsüberwachung, verglichen mit den Vorjahren. Wähle das Land deiner Quelle. Inoffizielle Integration, mit keiner Gesundheitsbehörde verbunden. *World* deckt 85 Länder mit Monatszahlen ab und bringt einen Reise-Check mit.",
         "data": {
           "country": "Land und Quelle"
         }
@@ -81,11 +81,35 @@
       },
       "breeding_score": {
         "name": "Brut-Index"
+      },
+      "cases_month": {
+        "name": "{disease}-Fälle letzter Monat"
+      },
+      "clusters": {
+        "name": "Dengue-Cluster"
+      },
+      "trip": {
+        "name": "Reise-Check",
+        "state": {
+          "off_season": "Nebensaison",
+          "in_season": "Saison",
+          "peak_season": "Hochsaison"
+        }
       }
     },
     "binary_sensor": {
       "alert": {
         "name": "Alarm"
+      }
+    },
+    "select": {
+      "trip_destination": {
+        "name": "Reiseziel"
+      }
+    },
+    "date": {
+      "trip_date": {
+        "name": "Reisedatum"
       }
     }
   },
@@ -95,6 +119,12 @@
         "elevated": "Erhöht",
         "high": "Hoch"
       }
+    }
+  },
+  "issues": {
+    "source_down": {
+      "title": "Mosquito Watch: Quelle nicht erreichbar",
+      "description": "**{source}** antwortet für **{entry}** seit {since} nicht. Die Sensoren behalten bis dahin die letzten Werte.\n\nLetzter Fehler: `{error}`"
     }
   }
 }

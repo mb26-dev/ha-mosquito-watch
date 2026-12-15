@@ -30,6 +30,7 @@ from .const import (
 from .providers import Provider, ProviderError, Region, provider_for
 from .sources import cumulative_to_weekly, observations_to_weekly
 from .surveillance import LEVELS, DengueStatus, evaluate, from_buddhist, is_dense, newest_week
+from .world import CountryMonths, WorldStatus, evaluate_country, parse_gdo
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -85,6 +86,11 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
         self.last_errors: dict[Key, str] = {}
         self.local = None  # LocalOutlookCoordinator when a rain sensor is chosen
         self._levels: dict[Key, str | None] = {}  # last level seen per pair, kept across restarts
+        self.world: dict[str, CountryMonths] = {}  # world source: every country, also for the trip check
+        self._world_text: str | None = None
+        self._world_fetched: str | None = None
+        self.failing_since: str | None = None  # first failed round after the last good one
+        self.trip: dict[str, Any] = {"country": None, "date": None}  # travel check (world source)
         self.data = {}
 
     @property
@@ -112,6 +118,17 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
             self.region_info = {r: all_regions.get(r, Region(r, r)) for r in self.regions}
 
         cached = await self._store.async_load() or {}
+        self.failing_since = cached.get("failing_since")
+        if self.provider.monthly and cached.get("world_text"):
+            self._world_text = cached["world_text"]
+            self._world_fetched = cached.get("world_fetched")
+            try:
+                self.world = await self.hass.async_add_executor_job(parse_gdo, self._world_text)
+            except ValueError:
+                self.world = {}
+        if cached.get("clusters") is not None and hasattr(self.provider, "clusters"):
+            self.provider.clusters = cached["clusters"]
+            self.provider.clusters_fetched = cached.get("clusters_fetched")
         if cached.get("mesh") and hasattr(self.provider, "set_mesh"):
             self._mesh = cached["mesh"]
             self.provider.set_mesh(self._mesh)
@@ -144,9 +161,24 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
         for key, obs in self._obs.items():
             self._series[key] = to_weekly(obs, self.provider.scheme)
 
+    def world_status(self, iso3: str) -> WorldStatus | None:
+        country = self.world.get(iso3)
+        return evaluate_country(country, dt_util.now().date()) if country else None
+
     def _evaluate_all(self) -> None:
         today = dt_util.now().date()
         scheme = self.provider.scheme
+        if self.provider.monthly:
+            self.data = {(r, d): evaluate_country(self.world[r], today) for r, d in self.pairs if r in self.world}
+            return
+        if self.provider.observed:
+            self.data = {key: evaluate(s, today, scheme=scheme, observed=True) for key, s in self._series.items()}
+            for key, status in self.data.items():
+                # the source's own running total of the year beats the few weeks seen so far
+                total = (self._info.get(key) or {}).get("year_total")
+                if total and total.get("year") == today.year:
+                    status.cases_year = max(status.cases_year, total["cases"])
+            return
         if self.provider.snapshot:
             self.data = {key: evaluate(s, today, scheme=scheme, observed=True) for key, s in self._series.items()}
             if self.provider.snapshot_kind == "cumulative":
@@ -168,13 +200,15 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
         }
 
     def fetched_at(self, key: Key) -> str | None:
+        if self.provider.monthly:
+            return self._world_fetched
         return self._fetched.get(key)
 
     def info(self, key: Key) -> dict:
         return self._info.get(key) or {}
 
     def _stale(self, key: Key) -> bool:
-        ts = self._fetched.get(key)
+        ts = self.fetched_at(key)
         if not ts:
             return True
         when = dt_util.parse_datetime(ts)
@@ -202,11 +236,57 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
         self._schedule(only_stale=False)
 
     async def _refresh_round(self, only_stale: bool) -> None:
-        if self.provider.snapshot:
+        if self.provider.monthly:
+            await self._refresh_world(only_stale)
+        elif self.provider.snapshot:
             await self._refresh_snapshot(only_stale)
         else:
             await self._refresh_series(only_stale)
+        self._check_health()
         await self._save()
+
+    @callback
+    def _check_health(self) -> None:
+        """A repair issue when the source has failed for every pair for more than 3 days."""
+        from homeassistant.helpers import issue_registry as ir  # noqa: PLC0415
+
+        issue_id = f"source_down_{self.config_entry.entry_id}"
+        all_failed = bool(self.pairs) and all(k in self.last_errors for k in self.pairs)
+        if not all_failed:
+            if self.failing_since:
+                self.failing_since = None
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        now = dt_util.utcnow()
+        if not self.failing_since:
+            self.failing_since = now.isoformat()
+        since = dt_util.parse_datetime(self.failing_since) or now
+        if now - since > timedelta(days=3):
+            ir.async_create_issue(
+                self.hass, DOMAIN, issue_id, is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                translation_key="source_down", learn_more_url=self.provider.source_url,
+                translation_placeholders={"source": self.provider.source_name, "entry": self.config_entry.title,
+                                          "since": since.date().isoformat(),
+                                          "error": next(iter(self.last_errors.values()), "")},
+            )
+
+    async def _refresh_world(self, only_stale: bool) -> None:
+        if only_stale and self.world and not any(self._stale(k) for k in self.pairs):
+            return
+        try:
+            text, world = await self.provider.async_world()
+        except ProviderError as err:
+            for key in self.pairs:
+                self.last_errors[key] = str(err)
+            _LOGGER.warning("Global Dengue Observatory failed: %s", err)
+            return
+        self.world, self._world_text = world, text
+        self._world_fetched = dt_util.utcnow().isoformat()
+        for key in self.pairs:
+            self.last_errors.pop(key, None)
+            if key[0] not in world:
+                self.last_errors[key] = "country not in the observatory file"
+        self._publish()
 
     def _since(self, key: Key) -> tuple[int, int] | None:
         """Incremental download for sources that allow it: the last 10 weeks when a full history is cached."""
@@ -233,7 +313,7 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
                 _LOGGER.warning("%s %s / %s failed: %s", self.country, self.region_name(region), disease, err)
                 continue
             self.last_errors.pop(key, None)
-            if since and key in self._series:
+            if (since or self.provider.merge_series) and key in self._series:
                 merged = {y: dict(w) for y, w in self._series[key].items()}
                 for y, weeks in series.items():
                     merged.setdefault(y, {}).update(weeks)
@@ -307,6 +387,7 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
                 "cases_last_4_weeks": int(status.cases_window),
                 "expected_last_4_weeks": status.expected_window,
                 "ratio": status.ratio,
+                "period": "month" if self.provider.monthly else "4_weeks",
                 "entity_id": f"sensor.{disease}_{self.slug(region)}_level",
             }
             if self.country == "TH":
@@ -327,9 +408,16 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
             else:
                 item["series"] = {str(y): {str(w): v for w, v in weeks.items()} for y, weeks in self._series[key].items()}
             items.append(item)
-        data: dict[str, Any] = {"items": items}
+        data: dict[str, Any] = {"items": items, "failing_since": self.failing_since}
         if self._mesh:
             data["mesh"] = self._mesh
+        if self._world_text:
+            data["world_text"] = self._world_text
+            data["world_fetched"] = self._world_fetched
+        clusters = getattr(self.provider, "clusters", None)
+        if clusters is not None:
+            data["clusters"] = clusters
+            data["clusters_fetched"] = getattr(self.provider, "clusters_fetched", None)
         return data
 
     async def _save(self) -> None:

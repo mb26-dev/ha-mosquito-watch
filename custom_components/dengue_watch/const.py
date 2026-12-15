@@ -19,7 +19,7 @@ DEFAULT_ALERT_LEVEL = "elevated"
 EVENT_LEVEL_CHANGED = "dengue_watch_level_changed"
 
 GEO_URL = "/api/dengue_watch/geo"
-NEARBY_KM_BY_COUNTRY = {"TH": 110, "MY": 160, "US": 0, "BR": 30}
+NEARBY_KM_BY_COUNTRY = {"TH": 110, "MY": 160, "US": 0, "BR": 30, "SG": 0, "XW": 1500}
 MAX_NEARBY = 8
 
 # The DDS dashboard "Disease situation" (รายงานสถานการณ์โรค) on the DDC Tableau server.

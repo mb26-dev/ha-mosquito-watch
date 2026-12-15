@@ -143,6 +143,85 @@ def parse_cdc(jurisdictions_csv: str, bites_csv: str | None = None,
     return year, cutoff, counts
 
 
+# ---------- Singapore (NEA) ----------
+
+# the weekly chart of nea.gov.sg is rendered from data in the page (React server components):
+#   {\"label\":\"EW49:<br/>6 to 12 Dec\",\"value\":113,\"isCurrent\":false}
+# the quotes are escaped once or twice depending on how the page was saved
+_NEA_WEEK = re.compile(
+    r'EW(\d{1,2}):(?:\\\\u003c|\\u003c|<)br/?(?:\\\\u003e|\\u003e|>)([^"\\]*)\\*"\s*,\s*\\*"value\\*"\s*:\s*(\d+)'
+    r'\s*,\s*\\*"isCurrent\\*"\s*:\s*(true|false)')
+_NEA_YEAR = re.compile(r"E-weeks \((\d{4})\)")
+# "Total cases so far" box: "Based on the first 49 E-weeks of 2026" ... "3,338"
+_NEA_TOTAL = re.compile(r"Total cases so far.{0,600}?first (\d+) .{0,400}? of (\d{4}).{0,400}?children\\*\"\s*:\s*\\*\"([\d,]+)\\*\"", re.S)
+
+
+def parse_nea_weekly(page: str) -> tuple[dict[int, dict[int, float]], dict]:
+    """Weekly chart of the NEA dengue page -> ({year: {week: cases}} of complete weeks, info).
+
+    The chart shows the last seven E-weeks (Sunday to Saturday, the same weeks as MMWR); the
+    newest one is still running and is left out of the series. The year in the chart title is
+    the year of the newest week; going back across week 1 moves to the year before.
+    """
+    found = _NEA_WEEK.findall(page)
+    year_m = _NEA_YEAR.search(page)
+    if not found or not year_m:
+        raise SourceParseError("no weekly chart on the NEA page")
+    year = int(year_m.group(1))
+    items = []
+    prev_week = None
+    for week, _days, value, current in reversed(found):
+        w = int(week)
+        if prev_week is not None and w > prev_week:
+            year -= 1
+        prev_week = w
+        items.append((year, w, float(value), current == "true"))
+    items.reverse()
+    series: dict[int, dict[int, float]] = {}
+    running = None
+    for y, w, v, current in items:
+        if current:
+            running = {"year": y, "week": w, "cases": v}
+            continue
+        series.setdefault(y, {})[w] = v
+    if not series:
+        raise SourceParseError("only the running week on the NEA page")
+    info: dict = {"running_week": running}
+    total = _NEA_TOTAL.search(page)
+    if total:
+        info["year_total"] = {"weeks": int(total.group(1)), "year": int(total.group(2)),
+                              "cases": float(total.group(3).replace(",", ""))}
+    return series, info
+
+
+def parse_sg_clusters(text: str) -> list[dict]:
+    """NEA dengue cluster GeoJSON (data.gov.sg) -> [{id, locality, cases, updated, rings}]."""
+    import json  # noqa: PLC0415
+
+    data = json.loads(text)
+    if not isinstance(data, dict) or "features" not in data:
+        raise SourceParseError("not a GeoJSON feature collection")
+    clusters = []
+    for f in data["features"]:
+        p = f.get("properties") or {}
+        geom = f.get("geometry") or {}
+        coords = geom.get("coordinates") or []
+        polys = [coords] if geom.get("type") == "Polygon" else coords if geom.get("type") == "MultiPolygon" else []
+        rings = [[(float(x), float(y)) for x, y, *_ in poly[0]] for poly in polys if poly and poly[0]]
+        if not rings:
+            continue
+        upd = str(p.get("FMEL_UPD_D") or "")
+        updated = f"{upd[:4]}-{upd[4:6]}-{upd[6:8]}" if len(upd) >= 8 and upd[:8].isdigit() else None
+        clusters.append({
+            "id": str(p.get("OBJECTID") or p.get("INC_CRC") or len(clusters)),
+            "locality": " ".join(str(p.get("LOCALITY") or "").split()),
+            "cases": int(_num(str(p.get("CASE_SIZE") or 0)) or 0),
+            "updated": updated,
+            "rings": rings,
+        })
+    return clusters
+
+
 # ---------- observed history ----------
 
 def observations_to_weekly(days: dict[str, float], scheme: WeekScheme) -> dict[int, dict[int, float]]:

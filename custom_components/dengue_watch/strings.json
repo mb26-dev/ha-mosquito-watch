@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Mosquito Watch",
-        "description": "Weekly cases of mosquito-borne diseases per region from national disease surveillance, compared with the years before. Pick the country of your source. Unofficial integration, not affiliated with any of the health authorities.",
+        "description": "Weekly cases of mosquito-borne diseases per region from national disease surveillance, compared with the years before. Pick the country of your source. Unofficial integration, not affiliated with any of the health authorities. *World* covers 85 countries with monthly numbers and adds a travel check.",
         "data": {
           "country": "Country and source"
         }
@@ -81,11 +81,35 @@
       },
       "breeding_score": {
         "name": "Breeding score"
+      },
+      "cases_month": {
+        "name": "{disease} cases last month"
+      },
+      "clusters": {
+        "name": "Dengue clusters"
+      },
+      "trip": {
+        "name": "Trip check",
+        "state": {
+          "off_season": "Off season",
+          "in_season": "In season",
+          "peak_season": "Peak season"
+        }
       }
     },
     "binary_sensor": {
       "alert": {
         "name": "Alert"
+      }
+    },
+    "select": {
+      "trip_destination": {
+        "name": "Trip destination"
+      }
+    },
+    "date": {
+      "trip_date": {
+        "name": "Trip date"
       }
     }
   },
@@ -95,6 +119,12 @@
         "elevated": "Elevated",
         "high": "High"
       }
+    }
+  },
+  "issues": {
+    "source_down": {
+      "title": "Mosquito Watch source not reachable",
+      "description": "**{source}** has not answered for **{entry}** since {since}. The sensors keep the last known values until it is back.\n\nLast error: `{error}`"
     }
   }
 }

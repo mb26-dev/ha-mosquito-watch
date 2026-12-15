@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Mosquito Watch",
-        "description": "Casos semanais de doenças transmitidas por mosquitos por região, da vigilância nacional de doenças, comparados com os anos anteriores. Escolha o país da fonte. Integração não oficial, sem vínculo com nenhuma autoridade de saúde.",
+        "description": "Casos semanais de doenças transmitidas por mosquitos por região, da vigilância nacional de doenças, comparados com os anos anteriores. Escolha o país da fonte. Integração não oficial, sem vínculo com nenhuma autoridade de saúde. *World* abrange 85 países com números mensais e inclui uma verificação de viagem.",
         "data": {
           "country": "País e fonte"
         }
@@ -81,11 +81,35 @@
       },
       "breeding_score": {
         "name": "Índice de criadouros"
+      },
+      "cases_month": {
+        "name": "Casos de {disease} no último mês"
+      },
+      "clusters": {
+        "name": "Focos de dengue"
+      },
+      "trip": {
+        "name": "Verificação de viagem",
+        "state": {
+          "off_season": "Fora da época",
+          "in_season": "Época",
+          "peak_season": "Pico da época"
+        }
       }
     },
     "binary_sensor": {
       "alert": {
         "name": "Alerta"
+      }
+    },
+    "select": {
+      "trip_destination": {
+        "name": "Destino da viagem"
+      }
+    },
+    "date": {
+      "trip_date": {
+        "name": "Data da viagem"
       }
     }
   },
@@ -95,6 +119,12 @@
         "elevated": "Elevado",
         "high": "Alto"
       }
+    }
+  },
+  "issues": {
+    "source_down": {
+      "title": "Mosquito Watch: fonte inacessível",
+      "description": "**{source}** não responde para **{entry}** desde {since}. Os sensores mantêm os últimos valores até voltar.\n\nÚltimo erro: `{error}`"
     }
   }
 }

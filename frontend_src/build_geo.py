@@ -1,8 +1,11 @@
 """Build custom_components/dengue_watch/geo/<country>.json from Natural Earth and the Thai outlines.
 
-Usage: python frontend_src/build_geo.py /path/to/ne_10m_admin_1_states_provinces.geojson
+Usage: python frontend_src/build_geo.py /path/to/ne_10m_admin_1_states_provinces.geojson \
+           /path/to/ne_10m_admin_0_countries.geojson
 
-Natural Earth admin 1 (10m) is public domain: https://www.naturalearthdata.com
+Natural Earth admin 1 and admin 0 (10m) are public domain: https://www.naturalearthdata.com
+XW.json holds the countries of the Global Dengue Observatory (ISO 3166-1 alpha-3), SG.json
+the outline of Singapore.
 Thailand keeps the outlines of thailand.json by Apisit Toompakdee (MIT), as before.
 """
 import importlib.util
@@ -24,9 +27,59 @@ MALAYSIA = {
     "sarawak": ["MY-13"], "kuala_lumpur": ["MY-14", "MY-16"], "labuan": ["MY-15"],
 }
 US_TERRITORIES = {"PR": "PR", "VI": "VI", "GU": "GU", "AS": "AS", "MP": "MP"}
+# French overseas regions are part of the France feature in admin 0: cut them out by box
+FRENCH_OVERSEAS = {
+    "GUF": (-54.7, 2.0, -51.5, 5.9), "GLP": (-61.9, 15.8, -60.9, 16.6),
+    "MTQ": (-61.3, 14.3, -60.7, 14.95), "REU": (55.1, -21.5, 56.0, -20.8),
+}
 
 
-def build(ne_path: str) -> None:
+def _bbox(rings):
+    xs = [x for r in rings for x, _ in r]
+    ys = [y for r in rings for _, y in r]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def world(admin0_path: str) -> dict[str, str]:
+    """Outlines of the observatory countries, detail scaled to their size."""
+    spec_w = importlib.util.spec_from_file_location("surveillance", ROOT / "custom_components/dengue_watch/surveillance.py")
+    sv = importlib.util.module_from_spec(spec_w)
+    sys.modules["surveillance"] = sv
+    spec_w.loader.exec_module(sv)
+    spec_x = importlib.util.spec_from_file_location("world", ROOT / "custom_components/dengue_watch/world.py")
+    wd = importlib.util.module_from_spec(spec_x)
+    sys.modules["world"] = wd
+    spec_x.loader.exec_module(wd)
+    feats = json.load(open(admin0_path, encoding="utf-8"))["features"]
+    by_a3 = {f["properties"]["ADM0_A3"]: f for f in feats}
+    out = {}
+    for iso3 in sorted(wd.ISO3):
+        if iso3 in FRENCH_OVERSEAS:
+            x0, y0, x1, y1 = FRENCH_OVERSEAS[iso3]
+            rings = [r for r in geo.rings_of(by_a3["FRA"]["geometry"])
+                     if all(x0 <= x <= x1 and y0 <= y <= y1 for x, y in r)]
+        else:
+            rings = geo.rings_of(by_a3[iso3]["geometry"])
+        if iso3 == "USA":  # the Aleutians west of 180 degrees would stretch the map round the globe
+            rings = [r for r in rings if max(x for x, _ in r) < 0]
+        xs = [x for r in rings for x, _ in r]
+        if xs and min(xs) < -170 and max(xs) > 170:  # across 180 degrees: keep it in one piece
+            rings = [[(x + 360 if x < 0 else x, y) for x, y in r] for r in rings]
+        bx0, by0, bx1, by1 = _bbox(rings)
+        size = max(bx1 - bx0, by1 - by0)
+        tol = min(0.05, max(0.002, size * 0.004))
+        min_area = (size * 0.012) ** 2 if size > 3 else 0.0
+        out[iso3] = geo.encode(geo.simplify(rings, tol, min_area))
+    return out
+
+
+def singapore(admin0_path: str) -> dict[str, str]:
+    feats = json.load(open(admin0_path, encoding="utf-8"))["features"]
+    sgp = next(f for f in feats if f["properties"]["ADM0_A3"] == "SGP")
+    return {"singapore": geo.encode(geo.simplify(geo.rings_of(sgp["geometry"]), 0.0015, 0.00002))}
+
+
+def build(ne_path: str, admin0_path: str) -> None:
     feats = json.load(open(ne_path, encoding="utf-8"))["features"]
     by_iso: dict[str, list] = {}
     by_a2: dict[str, list] = {}
@@ -50,6 +103,8 @@ def build(ne_path: str) -> None:
     out["BR"] = {f["properties"]["postal"]: region([f], 0.02, 0.01) for f in by_a2["BR"]}
     thai = json.loads((ROOT / "frontend_src/provinces_geo.json").read_text(encoding="utf-8"))
     out["TH"] = thai
+    out["XW"] = world(admin0_path)
+    out["SG"] = singapore(admin0_path)
     OUT.mkdir(exist_ok=True)
     for country, regions in out.items():
         text = json.dumps(regions, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
@@ -58,4 +113,4 @@ def build(ne_path: str) -> None:
 
 
 if __name__ == "__main__":
-    build(sys.argv[1])
+    build(sys.argv[1], sys.argv[2])

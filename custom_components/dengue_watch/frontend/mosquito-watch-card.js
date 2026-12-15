@@ -2,8 +2,9 @@
  * Ships with the Mosquito Watch integration and finds its sensors on its own.
  * Region outlines come from the integration (/api/dengue_watch/geo/<country>): Thailand from
  * thailand.json by Apisit Toompakdee (MIT), Malaysia, United States and Brazilian states from
- * Natural Earth (public domain), Brazilian municipalities from IBGE. */
-const MW_VERSION = "0.4.0";
+ * Natural Earth (public domain), Brazilian municipalities from IBGE, the world map and Singapore
+ * from Natural Earth admin 0, Singapore dengue clusters from NEA (data.gov.sg). */
+const MW_VERSION = "0.5.0";
 const MW_ICON = "data:image/webp;base64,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";
 
 const LEVEL_COLOR = { low: "#4fc3f7", normal: "#66bb6a", elevated: "#ffb300", high: "#ef5350", unknown: "#78909c" };
@@ -20,7 +21,12 @@ const I18N = {
     cases: "cases", none: "No sensors found - add the Mosquito Watch integration.",
     loading: "Loading surveillance data…", home: "Home", collecting: "History is still being collected",
     worst: "Highest level in the region", region: "Region", mapLoading: "Loading map…", mapNone: "No map for this source",
-    country: { TH: "Thailand", BR: "Brazil", MY: "Malaysia", US: "United States" },
+    casesM: "cases last month", soFarM: "cases last month", months12: "Last 12 months", avgSeason: "average season", est: "estimate", mo: "",
+    reportedTo: "reported up to {m}", season: "Season", seasonLine: "{p}% of a typical season by now", seasonSoFar: "this season {a} · usual {b}",
+    seasonState: { off_season: "Off season", in_season: "In season", peak_season: "Peak season" }, peakMonths: "Peak months",
+    trip: "Trip check", tripSet: "Trip destination", tripOn: "Trip destination ✓", tripNow: "now", tripMonth: "in {m}",
+    clusters: "Dengue clusters", clusterCases: "{n} cases in {c} clusters", nearest: "nearest {km} km · {loc}",
+    country: { TH: "Thailand", BR: "Brazil", MY: "Malaysia", SG: "Singapore", US: "United States", XW: "World" },
   },
   de: {
     local: "Brut-Prognose hier", ol: { low: "niedrig", moderate: "mittel", high: "hoch" }, rain7: "{r} mm Regen in 7 Tagen",
@@ -31,7 +37,12 @@ const I18N = {
     cases: "Fälle", none: "Keine Sensoren gefunden - richte die Integration Mosquito Watch ein.",
     loading: "Überwachungsdaten werden geladen…", home: "Zuhause", collecting: "Verlauf wird noch gesammelt",
     worst: "Höchste Stufe in der Region", region: "Region", mapLoading: "Karte wird geladen…", mapNone: "Keine Karte für diese Quelle",
-    country: { TH: "Thailand", BR: "Brasilien", MY: "Malaysia", US: "USA" },
+    casesM: "Fälle letzter Monat", soFarM: "Fälle letzter Monat", months12: "Letzte 12 Monate", avgSeason: "durchschnittliche Saison", est: "Schätzung", mo: "",
+    reportedTo: "gemeldet bis {m}", season: "Saison", seasonLine: "{p}% einer typischen Saison erreicht", seasonSoFar: "diese Saison {a} · üblich {b}",
+    seasonState: { off_season: "Nebensaison", in_season: "Saison", peak_season: "Hochsaison" }, peakMonths: "Hochsaison-Monate",
+    trip: "Reise-Check", tripSet: "Als Reiseziel", tripOn: "Reiseziel ✓", tripNow: "jetzt", tripMonth: "im {m}",
+    clusters: "Dengue-Cluster", clusterCases: "{n} Fälle in {c} Clustern", nearest: "nächstes {km} km · {loc}",
+    country: { TH: "Thailand", BR: "Brasilien", MY: "Malaysia", SG: "Singapur", US: "USA", XW: "Welt" },
   },
   th: {
     local: "แนวโน้มยุงเพาะพันธุ์ในพื้นที่", ol: { low: "ต่ำ", moderate: "ปานกลาง", high: "สูง" }, rain7: "ฝน {r} มม. ใน 7 วัน",
@@ -42,7 +53,12 @@ const I18N = {
     cases: "ราย", none: "ไม่พบเซนเซอร์ - ติดตั้ง Mosquito Watch",
     loading: "กำลังโหลดข้อมูลเฝ้าระวัง…", home: "บ้าน", collecting: "กำลังรวบรวมข้อมูลย้อนหลัง",
     worst: "ระดับสูงสุดในภูมิภาค", region: "ภูมิภาค", mapLoading: "กำลังโหลดแผนที่…", mapNone: "ไม่มีแผนที่สำหรับแหล่งข้อมูลนี้",
-    country: { TH: "ไทย", BR: "บราซิล", MY: "มาเลเซีย", US: "สหรัฐอเมริกา" },
+    casesM: "ราย เดือนล่าสุด", soFarM: "ราย เดือนล่าสุด", months12: "12 เดือนล่าสุด", avgSeason: "ฤดูกาลเฉลี่ย", est: "ค่าประมาณ", mo: "",
+    reportedTo: "รายงานถึง {m}", season: "ฤดูระบาด", seasonLine: "ผ่านไป {p}% ของฤดูระบาดปกติ", seasonSoFar: "ฤดูนี้ {a} · ปกติ {b}",
+    seasonState: { off_season: "นอกฤดูระบาด", in_season: "ฤดูระบาด", peak_season: "ช่วงระบาดสูงสุด" }, peakMonths: "เดือนที่ระบาดสูงสุด",
+    trip: "ตรวจสอบการเดินทาง", tripSet: "ตั้งเป็นจุดหมาย", tripOn: "จุดหมาย ✓", tripNow: "ตอนนี้", tripMonth: "ใน{m}",
+    clusters: "กลุ่มผู้ป่วยไข้เลือดออก", clusterCases: "{n} รายใน {c} กลุ่ม", nearest: "ใกล้สุด {km} กม. · {loc}",
+    country: { TH: "ไทย", BR: "บราซิล", MY: "มาเลเซีย", SG: "สิงคโปร์", US: "สหรัฐอเมริกา", XW: "ทั่วโลก" },
   },
   pt: {
     local: "Previsão de criadouros aqui", ol: { low: "baixa", moderate: "moderada", high: "alta" }, rain7: "{r} mm de chuva em 7 dias",
@@ -53,7 +69,12 @@ const I18N = {
     cases: "casos", none: "Nenhum sensor encontrado - adicione a integração Mosquito Watch.",
     loading: "Carregando dados de vigilância…", home: "Casa", collecting: "O histórico ainda está sendo coletado",
     worst: "Nível mais alto na região", region: "Região", mapLoading: "Carregando mapa…", mapNone: "Sem mapa para esta fonte",
-    country: { TH: "Tailândia", BR: "Brasil", MY: "Malásia", US: "Estados Unidos" },
+    casesM: "casos no último mês", soFarM: "casos no último mês", months12: "Últimos 12 meses", avgSeason: "temporada média", est: "estimativa", mo: "",
+    reportedTo: "notificado até {m}", season: "Temporada", seasonLine: "{p}% de uma temporada típica até agora", seasonSoFar: "esta temporada {a} · usual {b}",
+    seasonState: { off_season: "Fora da temporada", in_season: "Temporada", peak_season: "Pico da temporada" }, peakMonths: "Meses de pico",
+    trip: "Verificação de viagem", tripSet: "Destino da viagem", tripOn: "Destino ✓", tripNow: "agora", tripMonth: "em {m}",
+    clusters: "Focos de dengue", clusterCases: "{n} casos em {c} focos", nearest: "mais próximo {km} km · {loc}",
+    country: { TH: "Tailândia", BR: "Brasil", MY: "Malásia", SG: "Singapura", US: "Estados Unidos", XW: "Mundo" },
   },
   ms: {
     local: "Ramalan pembiakan di sini", ol: { low: "rendah", moderate: "sederhana", high: "tinggi" }, rain7: "{r} mm hujan dalam 7 hari",
@@ -64,7 +85,12 @@ const I18N = {
     cases: "kes", none: "Tiada sensor ditemui - tambah integrasi Mosquito Watch.",
     loading: "Memuatkan data pengawasan…", home: "Rumah", collecting: "Sejarah masih dikumpul",
     worst: "Tahap tertinggi di kawasan", region: "Kawasan", mapLoading: "Memuatkan peta…", mapNone: "Tiada peta untuk sumber ini",
-    country: { TH: "Thailand", BR: "Brazil", MY: "Malaysia", US: "Amerika Syarikat" },
+    casesM: "kes bulan lepas", soFarM: "kes bulan lepas", months12: "12 bulan lalu", avgSeason: "musim purata", est: "anggaran", mo: "",
+    reportedTo: "dilaporkan hingga {m}", season: "Musim", seasonLine: "{p}% daripada musim biasa setakat ini", seasonSoFar: "musim ini {a} · biasa {b}",
+    seasonState: { off_season: "Luar musim", in_season: "Dalam musim", peak_season: "Kemuncak musim" }, peakMonths: "Bulan kemuncak",
+    trip: "Semakan perjalanan", tripSet: "Jadikan destinasi", tripOn: "Destinasi ✓", tripNow: "kini", tripMonth: "pada {m}",
+    clusters: "Kluster denggi", clusterCases: "{n} kes dalam {c} kluster", nearest: "terdekat {km} km · {loc}",
+    country: { TH: "Thailand", BR: "Brazil", MY: "Malaysia", SG: "Singapura", US: "Amerika Syarikat", XW: "Dunia" },
   },
   es: {
     local: "Pronóstico de criaderos aquí", ol: { low: "bajo", moderate: "moderado", high: "alto" }, rain7: "{r} mm de lluvia en 7 días",
@@ -75,7 +101,12 @@ const I18N = {
     cases: "casos", none: "No se encontraron sensores - añade la integración Mosquito Watch.",
     loading: "Cargando datos de vigilancia…", home: "Casa", collecting: "El historial aún se está recopilando",
     worst: "Nivel más alto en la región", region: "Región", mapLoading: "Cargando mapa…", mapNone: "Sin mapa para esta fuente",
-    country: { TH: "Tailandia", BR: "Brasil", MY: "Malasia", US: "Estados Unidos" },
+    casesM: "casos el último mes", soFarM: "casos el último mes", months12: "Últimos 12 meses", avgSeason: "temporada media", est: "estimación", mo: "",
+    reportedTo: "notificado hasta {m}", season: "Temporada", seasonLine: "{p}% de una temporada típica hasta ahora", seasonSoFar: "esta temporada {a} · habitual {b}",
+    seasonState: { off_season: "Fuera de temporada", in_season: "En temporada", peak_season: "Pico de temporada" }, peakMonths: "Meses pico",
+    trip: "Comprobación de viaje", tripSet: "Destino del viaje", tripOn: "Destino ✓", tripNow: "ahora", tripMonth: "en {m}",
+    clusters: "Focos de dengue", clusterCases: "{n} casos en {c} focos", nearest: "más cercano {km} km · {loc}",
+    country: { TH: "Tailandia", BR: "Brasil", MY: "Malasia", SG: "Singapur", US: "Estados Unidos", XW: "Mundo" },
   },
 };
 const DIS_NAME = {
@@ -145,6 +176,15 @@ function inside(g, pt, id) {
 const OL_COLOR = { low: "#4caf50", moderate: "#ffc107", high: "#f44336" };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const word = (v) => String(v ?? "").replace(/[^A-Za-z0-9_:.-]/g, "");
+const COUNTRIES = ["TH", "BR", "MY", "SG", "US", "XW"];
+function regionName(lang, iso2, fallback) {
+  const code = word(iso2).toUpperCase();
+  if (code.length !== 2 || typeof Intl === "undefined" || !Intl.DisplayNames) return fallback;
+  try { return new Intl.DisplayNames([lang || "en"], { type: "region" }).of(code) || fallback; } catch (e) { return fallback; }
+}
+const SEASON_COLOR = { off_season: "#66bb6a", in_season: "#ffb300", peak_season: "#ef5350" };
+// 25 044 -> 25k, 1 885 -> 1.9k: the world map has national numbers
+const fmtN = (v) => { const n = Math.round(Number(v) || 0); return n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n); };
 
 // the local breeding outlook belongs to the home location: show it with the home country only
 function homeCountryOf(hass, countries) {
@@ -158,7 +198,7 @@ class MosquitoWatchCard extends HTMLElement {
     return {
       schema: [
         { name: "title", selector: { text: {} } },
-        { name: "country", selector: { select: { mode: "dropdown", options: ["TH", "BR", "MY", "US"].map((c) => ({ value: c, label: I18N.en.country[c] })) } } },
+        { name: "country", selector: { select: { mode: "dropdown", options: COUNTRIES.map((c) => ({ value: c, label: I18N.en.country[c] })) } } },
         { name: "disease", selector: { select: { mode: "dropdown", options: DIS_ORDER.map((d) => ({ value: d, label: DIS_NAME.en[d] })) } } },
         { name: "map_height", selector: { number: { min: 180, max: 600, step: 10, mode: "box", unit_of_measurement: "px" } } },
       ],
@@ -184,7 +224,13 @@ class MosquitoWatchCard extends HTMLElement {
     const ents = Object.values(hass.states).filter((s) => s.attributes && s.attributes.weekly_cases && (s.attributes.region || s.attributes.province) && s.attributes.disease);
     const ol = hass.states[(this._config || {}).outlook_entity || "sensor.mosquito_breeding_outlook"];
     this._ol = ol && OL_COLOR[ol.state] ? ol : null;
-    const key = ents.map((s) => s.entity_id + s.last_updated).join("|") + (this._ol ? this._ol.last_updated : "") + (hass.locale && hass.locale.language);
+    const clu = hass.states["sensor.dengue_singapore_clusters"];
+    this._clu = clu && Array.isArray(clu.attributes.dengue_clusters) ? clu : null;
+    const trip = hass.states["sensor.mosquito_trip_check"];
+    this._trip = trip && SEASON_COLOR[trip.state] ? trip : null;
+    this._tripSel = hass.states["select.mosquito_trip_destination"] || null;
+    const extra = [this._ol, this._clu, this._trip, this._tripSel].map((x) => (x ? x.last_updated + x.state : "")).join("|");
+    const key = ents.map((s) => s.entity_id + s.last_updated).join("|") + extra + (hass.locale && hass.locale.language);
     if (key === this._key) return;
     this._key = key;
     this._ents = ents;
@@ -214,9 +260,12 @@ class MosquitoWatchCard extends HTMLElement {
       const country = word(raw.country || "TH").toUpperCase().slice(0, 2);
       const region = String(raw.region || raw.province);
       if (!disease || !region) continue;
+      // world: country names in the language of the user, from the ISO code
+      const nameEn = String(raw.region_name || raw.province || region);
+      const name = country === "XW" ? regionName(this._lang, raw.country_code, nameEn) : nameEn;
       const a = {
         disease, country, region,
-        name: String(raw.region_name || raw.province || region), local: raw.region_local || raw.province_th || null,
+        name, nameEn, local: raw.region_local || raw.province_th || null,
         cases_last_4_weeks: Math.round(n(raw.cases_last_4_weeks) ?? 0), expected_last_4_weeks: n(raw.expected_last_4_weeks),
         ratio: n(raw.ratio), cases_this_year: Math.round(n(raw.cases_this_year) ?? 0), cases_same_period_last_year: n(raw.cases_same_period_last_year),
         weekly_cases: list(raw.weekly_cases), weekly_median: list(raw.weekly_median),
@@ -224,6 +273,10 @@ class MosquitoWatchCard extends HTMLElement {
         trend: word(raw.trend), baseline: word(raw.baseline || "years"),
         baseline_n: Array.isArray(raw.baseline_years) ? raw.baseline_years.length : 5,
         source_name: String(raw.source_name || ""),
+        monthly: raw.week_system === "month", estimated: raw.estimated === true,
+        season: SEASON_COLOR[raw.season] ? raw.season : null, season_share: n(raw.season_share_typical),
+        season_cases: n(raw.season_cases), season_expected: n(raw.season_expected),
+        last_reported: String(raw.last_reported_month || "").replace(/[^0-9-]/g, ""),
       };
       ((m[country] = m[country] || {})[disease] = m[country][disease] || {})[region] = { state, a, id: s.entity_id };
     }
@@ -275,12 +328,22 @@ class MosquitoWatchCard extends HTMLElement {
     const dm = model[this._disease];
     const names = Object.keys(dm).sort((a, b) => dm[a].a.name.localeCompare(dm[b].a.name));
     const home = this._homeRegion(g, names);
-    if (!this._sel || !dm[this._sel]) this._sel = home || names.slice().sort((a, b) => LEVEL_RANK[dm[b].state] - LEVEL_RANK[dm[a].state])[0];
+    // first pick: the home region; the map may still be loading, so an automatic pick waits for it
+    if (!this._sel || !dm[this._sel] || (this._selAuto && g && !this._selGeo)) {
+      this._sel = home || names.slice().sort((a, b) => LEVEL_RANK[dm[b].state] - LEVEL_RANK[dm[a].state])[0];
+      this._selAuto = true;
+      this._selGeo = !!g;
+    }
     const sample = dm[this._sel].a;
     const wk = (sample.latest_week || "").split("-W")[1];
     const wkStart = sample.latest_week_start ? new Date(sample.latest_week_start + "T00:00:00") : null;
     const fmtD = (d) => d.toLocaleDateString(this._hass.locale.language, { day: "numeric", month: "short" });
-    const wkRange = wkStart && !isNaN(wkStart) ? `${fmtD(wkStart)} – ${fmtD(new Date(wkStart.getTime() + 6 * 864e5))}` : "";
+    let wkHead = `${T.wk} ${wk || "–"}`;
+    let wkRange = wkStart && !isNaN(wkStart) ? `${fmtD(wkStart)} – ${fmtD(new Date(wkStart.getTime() + 6 * 864e5))}` : "";
+    if (sample.monthly && wkStart && !isNaN(wkStart)) {
+      wkHead = this._monthName(wkStart.getMonth() + 1, wkStart.getFullYear());
+      wkRange = sample.estimated ? T.est : (T.reportedTo.replace("{m}", wkHead));
+    }
     const dn = (d) => (DIS_NAME[this._lang] || DIS_NAME.en)[d] || d;
     const pn = (id) => { const r = dm[id]; if (!r) return id; return (this._lang === "th" && r.a.local) || r.a.name; };
 
@@ -300,14 +363,14 @@ class MosquitoWatchCard extends HTMLElement {
   <div class="hd">
     <img class="logo" src="${MW_ICON}" alt="">
     <div class="ttl"><b>${esc(this._config.title || T.title)}</b><span>${esc(names.map(pn).join(" · "))}</span></div>
-    <div class="wk"><b>${esc(T.wk)} ${esc(wk || "–")}</b><span>${esc(wkRange)}</span></div>
+    <div class="wk"><b>${esc(wkHead)}</b><span>${esc(wkRange)}</span></div>
   </div>
   ${ctyRow}
   ${this._country === homeCountryOf(this._hass, countries) ? this._localLine(T) : ""}
   <div class="tabs">${tabs}</div>
   <div class="body">
     <div class="map" style="--mh:${Number(this._config.map_height) || 320}px">${g ? this._mapSvg(g, dm, names, pn, T) : `<div class="nodata">${esc(T.mapLoading)}</div>`}</div>
-    <div class="side">${this._detail(dm[this._sel], T, pn, dn)}${this._ranking(dm, names, T, pn)}</div>
+    <div class="side">${this._detail(dm[this._sel], T, pn, dn)}${this._country === "SG" ? this._clusterLine(T) : ""}${this._country === "XW" ? this._tripPanel(T, dm) : ""}${this._ranking(dm, names, T, pn)}</div>
   </div>
   <div class="ft"><span>${esc(sample.source_name)}</span><span class="lg">${levels.map((l) => `<i style="background:${LEVEL_COLOR[l]}"></i>${esc(T.lvl[l])}`).join("")}</span></div>
 </div></ha-card>`;
@@ -325,7 +388,12 @@ class MosquitoWatchCard extends HTMLElement {
     }
     this.shadowRoot.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { this._disease = b.dataset.d; this._render(); }));
     this.shadowRoot.querySelectorAll(".cty button").forEach((b) => b.addEventListener("click", () => { this._country = b.dataset.c; this._sel = null; this._disease = this._config.disease; this._render(); }));
-    this.shadowRoot.querySelectorAll("[data-p]").forEach((el) => el.addEventListener("click", () => { this._sel = el.dataset.p; this._render(); }));
+    this.shadowRoot.querySelectorAll("[data-p]").forEach((el) => el.addEventListener("click", () => { this._sel = el.dataset.p; this._selAuto = false; this._render(); }));
+    this.shadowRoot.querySelectorAll("[data-trip]").forEach((el) => el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (!this._tripSel) return;
+      this._hass.callService("select", "select_option", { entity_id: "select.mosquito_trip_destination", option: el.dataset.trip });
+    }));
     this.shadowRoot.querySelectorAll("[data-more]").forEach((el) => el.addEventListener("click", (ev) => {
       ev.stopPropagation();
       this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: el.dataset.more }, bubbles: true, composed: true }));
@@ -354,18 +422,52 @@ class MosquitoWatchCard extends HTMLElement {
     const ctxIds = Object.keys(g.context || {}).filter((n) => !dm[n] && visible(n));
     const ctx = ctxIds.filter((n) => n.startsWith("uf:")).concat(ctxIds.filter((n) => !n.startsWith("uf:")))
       .map((n) => `<path class="ctx ${n.startsWith("uf:") ? "uf" : ""}" d="${path(n)}"/>`).join("");
+    // islands and city states are a few pixels wide: draw them as a dot as well
+    const pxSize = (n) => { const [a, b, c, d] = bboxOf(g, [n]); return Math.max((c - a) * k * sx, (d - b) * sx); };
+    const world = this._country === "XW";
     const sel = drawn.map((n) => {
       const r = dm[n], col = LEVEL_COLOR[r.state];
-      return `<path class="pv ${n === this._sel ? "sel" : ""}" data-p="${esc(n)}" d="${path(n)}" style="--c:${col}"/>`;
+      const cls = `pv ${n === this._sel ? "sel" : ""}`;
+      let out = `<path class="${cls}" data-p="${esc(n)}" d="${path(n)}" style="--c:${col}"/>`;
+      if (pxSize(n) < 8) {
+        const c = centroid(g, n);
+        if (c) { const [cx, cy] = P(c); out += `<circle class="${cls} isl" data-p="${esc(n)}" cx="${cx}" cy="${cy}" r="6" style="--c:${col}"/>`; }
+      }
+      return out;
     }).join("");
-    const lbl = drawn.map((n) => {
+    // world: many countries, some tiny; place labels by importance and skip the ones that would overlap
+    const placed = [];
+    const order = world
+      ? drawn.slice().sort((a, b) => (b === this._sel) - (a === this._sel) || (LEVEL_RANK[dm[b].state] - LEVEL_RANK[dm[a].state]) || (pxSize(b) - pxSize(a)))
+      : drawn;
+    const lbl = order.map((n) => {
       const c = centroid(g, n);
       if (!c) return "";
       const [cx, cy] = P(c), r = dm[n];
       const big = n === this._sel;
+      if (world && !big && pxSize(n) < 26) return "";
+      if (world) {
+        const w = Math.max(String(fmtN(r.a.cases_last_4_weeks)).length * 11, (W >= 520 ? pn(n).length * 6.2 : 0)) / 2 + 4;
+        const box = [+cx - w, +cy - 20, +cx + w, +cy + 16];
+        if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) return "";
+        placed.push(box);
+      }
+      if (this._country === "SG") return ""; // one region: the clusters are the map, the numbers are beside it
       return `<g class="lb ${big ? "sel" : ""}" data-p="${esc(n)}" transform="translate(${cx},${cy})">
-        <text class="cn" y="-3">${r.a.cases_last_4_weeks}</text>${big || W >= 520 ? `<text class="nm" y="${big ? 14 : 11}">${esc(pn(n))}</text>` : ""}</g>`;
+        <text class="cn" y="-3">${esc(world ? fmtN(r.a.cases_last_4_weeks) : r.a.cases_last_4_weeks)}</text>${big || W >= 520 ? `<text class="nm" y="${big ? 14 : 11}">${esc(pn(n))}</text>` : ""}</g>`;
     }).join("");
+    let clu = "";
+    if (this._country === "SG" && this._clu) {
+      clu = this._clu.attributes.dengue_clusters.map((cl) => {
+        const rs = decode(cl.outline);
+        if (!rs.length) return "";
+        const d = rs.map((r) => "M" + r.map(P).map((q) => q.join(",")).join("L") + "Z").join("");
+        const big = rs[0].reduce((m, q) => [m[0] + q[0] / rs[0].length, m[1] + q[1] / rs[0].length], [0, 0]);
+        const [cx, cy] = P(big);
+        const cases = Math.round(Number(cl.cases) || 0);
+        return `<g class="clu"><path d="${d}"/><circle cx="${cx}" cy="${cy}" r="${Math.min(14, 4 + Math.sqrt(cases) * 1.6).toFixed(1)}"/><text x="${cx}" y="${(+cy + 3.5).toFixed(1)}">${cases}</text><title>${esc(cl.locality)} · ${cases}</title></g>`;
+      }).join("");
+    }
     let pin = "";
     const h = this._hass.config;
     if (h && h.longitude != null && h.longitude > x0 && h.longitude < x1 && h.latitude > y0 && h.latitude < y1) {
@@ -379,7 +481,7 @@ class MosquitoWatchCard extends HTMLElement {
         <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       </defs>
       <rect width="${W}" height="${H}" fill="url(#sea)"/><rect width="${W}" height="${H}" fill="url(#grid)"/>
-      <g>${ctx}</g><g>${sel}</g><g>${lbl}</g>${pin}
+      <g>${ctx}</g><g>${sel}</g><g>${clu}</g><g>${lbl}</g>${pin}
     </svg>`;
   }
 
@@ -398,29 +500,88 @@ class MosquitoWatchCard extends HTMLElement {
     const hasMedian = md.some((v) => v != null);
     const line = hasMedian ? md.map((v, i) => `${i ? "L" : "M"}${(i * bw + bw / 2).toFixed(2)},${(50 - ((v || 0) / max) * 46).toFixed(2)}`).join("") : "";
     const yl = a.cases_same_period_last_year;
-    const medLabel = a.baseline === "recent" ? "" : (a.baseline_n >= 5 ? T.median : T.medianN.replace("{n}", String(a.baseline_n)));
+    const medLabel = a.monthly ? T.avgSeason : a.baseline === "recent" ? "" : (a.baseline_n >= 5 ? T.median : T.medianN.replace("{n}", String(a.baseline_n)));
     const usual = exp == null ? `<span class="pend">${esc(T.collecting)}</span>`
-      : `${esc(a.baseline === "recent" ? T.recent : T.usual)} ≈ ${exp}${a.ratio != null ? ` · ×${a.ratio}` : ""}`;
+      : `${esc(a.baseline === "recent" ? T.recent : T.usual)} ≈ ${esc(a.monthly ? fmtN(exp) : exp)}${a.ratio != null ? ` · ×${a.ratio}` : ""}`;
     const sub = this._lang === "th" ? a.name : a.local;
     return `<div class="det" style="--c:${col}">
       <div class="dh"><div><b>${esc(pn(a.region))}</b><span>${esc(sub && sub !== pn(a.region) ? sub : "")}</span></div>
         <span class="badge" data-more="${esc(r.id)}">${esc(T.lvl[r.state])}</span></div>
-      <div class="big"><b>${a.cases_last_4_weeks}</b><span>${esc(exp == null && a.baseline === "recent" ? T.soFar : T.cases4)}<br><em>${usual} · ${arrow} ${esc(T.trend[a.trend] || "")}</em></span></div>
+      <div class="big"><b>${esc(a.monthly ? fmtN(a.cases_last_4_weeks) : a.cases_last_4_weeks)}</b><span>${esc(a.monthly ? T.casesM : exp == null && a.baseline === "recent" ? T.soFar : T.cases4)}${a.monthly && a.estimated ? ` <i class="est">${esc(T.est)}</i>` : ""}<br><em>${usual} · ${arrow} ${esc(T.trend[a.trend] || "")}</em></span></div>
       <div class="chart"><svg viewBox="0 0 100 52" preserveAspectRatio="none">${bars}${line ? `<path d="${line}" class="med"/>` : ""}</svg>
-        <div class="cl"><span>${esc(T.weeks12)}</span>${medLabel && hasMedian ? `<span><i class="mdl"></i>${esc(medLabel)}</span>` : ""}</div></div>
+        <div class="cl"><span>${esc(a.monthly ? T.months12 : T.weeks12)}</span>${medLabel && hasMedian ? `<span><i class="mdl"></i>${esc(medLabel)}</span>` : ""}</div></div>
+      ${a.monthly ? this._seasonLine(a, T) : ""}
       <div class="yr"><span><b>${a.cases_this_year}</b> ${esc(T.year)}</span>${yl != null ? `<span>${Math.round(yl)} ${esc(T.sameLast)}</span>` : ""}</div>
+      ${a.monthly && this._tripSel ? this._tripButton(a, T) : ""}
     </div>`;
   }
 
+  _monthName(m, y) {
+    const d = new Date(Date.UTC(y || 2026, (m || 1) - 1, 15));
+    return d.toLocaleDateString(this._hass.locale.language, y ? { month: "short", year: "numeric" } : { month: "long" });
+  }
+
+  _seasonLine(a, T) {
+    if (a.season_share == null && !a.season) return "";
+    const pct = a.season_share != null ? Math.round(a.season_share * 100) : null;
+    const sc = a.season ? SEASON_COLOR[a.season] : "rgba(255,255,255,.4)";
+    const so = a.season_cases != null && a.season_expected != null
+      ? T.seasonSoFar.replace("{a}", fmtN(a.season_cases)).replace("{b}", fmtN(a.season_expected)) : "";
+    return `<div class="sea"><div class="sh"><span>${esc(T.season)}</span>${a.season ? `<b style="color:${sc}">${esc(T.seasonState[a.season])}</b>` : ""}</div>
+      ${pct != null ? `<div class="sbar"><i style="width:${Math.min(100, pct)}%;background:${sc}"></i></div><div class="sl"><span>${esc(T.seasonLine.replace("{p}", String(pct)))}</span><span>${esc(so)}</span></div>` : ""}</div>`;
+  }
+
+  _tripButton(a, T) {
+    const on = this._tripSel && this._tripSel.state === a.nameEn;
+    return `<button class="tripbtn ${on ? "on" : ""}" data-trip="${esc(a.nameEn)}">✈ ${esc(on ? T.tripOn : T.tripSet)}</button>`;
+  }
+
+  _tripPanel(T, dm) {
+    const s = this._trip;
+    if (!s) return "";
+    const a = s.attributes;
+    const month = Math.min(12, Math.max(1, parseInt(a.travel_month, 10) || 1));
+    const col = SEASON_COLOR[s.state];
+    const by = a.typical_cases_by_month || {};
+    const vals = Array.from({ length: 12 }, (_, i) => Number(by[i + 1] ?? by[String(i + 1)]) || 0);
+    const max = Math.max(1, ...vals);
+    const bars = vals.map((v, i) => {
+      const h = (v / max) * 30;
+      return `<rect x="${(i * 100 / 12 + 1).toFixed(2)}" y="${(32 - h).toFixed(2)}" width="${(100 / 12 - 2).toFixed(2)}" height="${h.toFixed(2)}" rx="0.8" fill="${i + 1 === month ? col : "rgba(255,255,255,.2)"}"/>`;
+    }).join("");
+    const lvl = LEVEL_COLOR[a.current_level] ? a.current_level : null;
+    const iso = word(a.destination_code);
+    const mName = this._monthName(month);
+    return `<div class="trip" style="--c:${col}">
+      <div class="th"><span>✈ ${esc(T.trip)}</span><b ${dm[iso] ? `data-p="${esc(iso)}"` : ""}>${esc(regionName(this._lang, a.destination_iso2, a.destination || ""))}</b></div>
+      <div class="tr"><span class="badge">${esc(T.seasonState[s.state])}</span><em>${esc(T.tripMonth.replace("{m}", mName))}</em>
+        ${lvl ? `<span class="now"><i style="background:${LEVEL_COLOR[lvl]}"></i>${esc(T.tripNow)}: ${esc(T.lvl[lvl])}${a.current_ratio != null ? ` ×${Number(a.current_ratio)}` : ""}</span>` : ""}</div>
+      <svg viewBox="0 0 100 34" preserveAspectRatio="none">${bars}</svg>
+      <div class="cl"><span>${esc(T.avgSeason)}</span><span>${Array.isArray(a.peak_months) && a.peak_months.length ? `${esc(T.peakMonths)}: ${a.peak_months.map((m) => esc(this._monthName(Number(m)).slice(0, 3))).join(", ")}` : ""}</span></div>
+    </div>`;
+  }
+
+  _clusterLine(T) {
+    const s = this._clu;
+    if (!s) return "";
+    const a = s.attributes;
+    const n = Math.round(Number(a.cases_in_clusters) || 0), c = Math.round(Number(s.state) || 0);
+    const km = Number(a.nearest_cluster_km);
+    return `<div class="clus"><b>${esc(T.clusters)}</b><span>${esc(T.clusterCases.replace("{n}", String(n)).replace("{c}", String(c)))}</span>
+      ${Number.isFinite(km) && a.nearest_cluster ? `<em>${esc(T.nearest.replace("{km}", km.toFixed(1)).replace("{loc}", String(a.nearest_cluster)))}</em>` : ""}</div>`;
+  }
+
   _ranking(dm, names, T, pn) {
-    const rows = names.slice().sort((a, b) => (LEVEL_RANK[dm[b].state] - LEVEL_RANK[dm[a].state]) || ((dm[b].a.ratio || 0) - (dm[a].a.ratio || 0)));
+    let rows = names.slice().sort((a, b) => (LEVEL_RANK[dm[b].state] - LEVEL_RANK[dm[a].state]) || ((dm[b].a.ratio || 0) - (dm[a].a.ratio || 0)));
+    // long lists (the world source): the 12 highest and the selected one
+    if (rows.length > 14) rows = rows.slice(0, 12).concat(rows.slice(12).filter((n) => n === this._sel));
     return `<div class="rk">${rows.map((n) => {
       const r = dm[n], a = r.a, col = LEVEL_COLOR[r.state];
       const pct = Math.min(100, ((a.ratio || 0) / 2.5) * 100);
       const exp = a.expected_last_4_weeks;
       return `<div class="row ${n === this._sel ? "on" : ""}" data-p="${esc(n)}"><span class="rn">${esc(pn(n))}</span>
         <span class="bar"><i style="width:${pct}%;background:${col}"></i><u></u></span>
-        <span class="rv" style="color:${col}">${a.cases_last_4_weeks}${exp != null ? `<small>/${Math.round(exp)}</small>` : ""}</span></div>`;
+        <span class="rv" style="color:${col}">${esc(a.monthly ? fmtN(a.cases_last_4_weeks) : a.cases_last_4_weeks)}${exp != null ? `<small>/${esc(a.monthly ? fmtN(exp) : Math.round(exp))}</small>` : ""}</span></div>`;
     }).join("")}</div>`;
   }
 }
@@ -496,6 +657,29 @@ ha-card { overflow: hidden; background: linear-gradient(160deg, #15161a 0%, #101
 .bar u { position: absolute; left: 40%; top: -2px; bottom: -2px; border-left: 1px dashed rgba(212,175,55,.7); }
 .rv { font-weight: 700; font-variant-numeric: tabular-nums; }
 .rv small { opacity: .5; font-weight: 400; }
+.pv.isl { stroke-width: 2; fill-opacity: .55; }
+.clu path { fill: rgba(239,83,80,.35); stroke: #ef5350; stroke-width: 1.2; }
+.clu circle { fill: #ef5350; stroke: #111; stroke-width: 1.2; }
+.clu text { font-size: 9.5px; font-weight: 700; fill: #fff; text-anchor: middle; pointer-events: none; }
+.est { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 6px; border: 1px dashed rgba(255,255,255,.4); opacity: .8; }
+.sea { margin-top: 8px; }
+.sh, .th { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; }
+.sh span, .th span { opacity: .7; }
+.sbar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; margin: 5px 0 3px; }
+.sbar i { display: block; height: 100%; border-radius: 3px; }
+.sl { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; opacity: .6; flex-wrap: wrap; }
+.tripbtn { margin-top: 10px; width: 100%; padding: 7px; border-radius: 9px; border: 1px solid rgba(212,175,55,.4); background: rgba(212,175,55,.08); color: #eee; font: inherit; font-size: 12.5px; cursor: pointer; }
+.tripbtn.on { border-color: var(--gold); background: rgba(212,175,55,.2); color: #fff; }
+.trip { border-radius: 12px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--c) 12%, #17181c), #141518 70%); }
+.trip .th b { font-size: 14px; cursor: pointer; }
+.trip .tr { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; font-size: 12px; }
+.trip .tr em { font-style: normal; opacity: .7; }
+.trip .now { margin-left: auto; display: flex; align-items: center; gap: 5px; opacity: .85; }
+.trip .now i { width: 8px; height: 8px; border-radius: 50%; }
+.trip svg { width: 100%; height: 40px; display: block; }
+.clus { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 10px; background: rgba(239,83,80,.08); border: 1px solid rgba(239,83,80,.3); font-size: 12px; }
+.clus b { color: #ef5350; }
+.clus em { font-style: normal; opacity: .7; font-size: 11.5px; }
 .ft { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 10.5px; opacity: .55; flex-wrap: wrap; }
 .lg { display: flex; gap: 10px; flex-wrap: wrap; }
 .lg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
@@ -506,7 +690,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "mosquito-watch-card",
   name: "Mosquito Watch",
-  description: "Map of dengue, malaria, chikungunya and Zika per region against the years before - Thailand, Brazil, Malaysia, United States (Mosquito Watch).",
+  description: "Map of dengue, malaria, chikungunya and Zika per region against the years before - Thailand, Brazil, Malaysia, Singapore, United States and 85 countries worldwide (Mosquito Watch).",
   preview: true,
   documentationURL: "https://github.com/mb26-dev/ha-mosquito-watch",
 });

@@ -1,0 +1,89 @@
+blueprint:
+  name: Mosquito Watch - level alert
+  description: >-
+    Sends a notification when a Mosquito Watch level rises (or optionally falls) in any of
+    your regions. Works for every country and disease of the integration, including the
+    world source with monthly numbers. Uses the event `dengue_watch_level_changed`.
+  domain: automation
+  source_url: https://github.com/mb26-dev/ha-mosquito-watch/blob/main/blueprints/automation/dengue_watch/level_alert.yaml
+  input:
+    notify_device:
+      name: Phone
+      description: Device with the Home Assistant Companion app that gets the notification.
+      selector:
+        device:
+          integration: mobile_app
+    levels:
+      name: Notify at these levels
+      description: A rise to one of these levels sends a notification.
+      default:
+        - elevated
+        - high
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Elevated
+              value: elevated
+            - label: High
+              value: high
+            - label: Normal
+              value: normal
+    diseases:
+      name: Diseases
+      default:
+        - dengue
+        - malaria
+        - chikungunya
+        - zika
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Dengue
+              value: dengue
+            - label: Malaria
+              value: malaria
+            - label: Chikungunya
+              value: chikungunya
+            - label: Zika
+              value: zika
+    falling:
+      name: Also when a level falls
+      description: Sends a short all-clear when a level goes down.
+      default: false
+      selector:
+        boolean: {}
+
+mode: queued
+max: 20
+
+trigger:
+  - platform: event
+    event_type: dengue_watch_level_changed
+
+variables:
+  levels: !input levels
+  diseases: !input diseases
+  falling: !input falling
+  d: "{{ trigger.event.data }}"
+  period: "{{ 'last month' if d.period == 'month' else 'last 4 weeks' }}"
+
+condition:
+  - condition: template
+    value_template: >-
+      {{ d.disease in diseases and
+         ((d.rising and d.to_level in levels) or (falling and not d.rising)) }}
+
+action:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: >-
+      {{ '🦟' if d.rising else '✅' }} {{ d.disease_name }} {{ d.to_level }} - {{ d.region_name }}
+    message: >-
+      {{ d.region_name }}: {{ d.disease_name }} went from {{ d.from_level }} to {{ d.to_level }}.
+      {{ d.cases_last_4_weeks }} cases {{ period }}{% if d.expected_last_4_weeks is not none %}, usually about {{ d.expected_last_4_weeks | round(0) | int }}{% endif %}.
+    data:
+      tag: "mosquito-watch-{{ d.region }}-{{ d.disease }}"
+      clickAction: /config/entities

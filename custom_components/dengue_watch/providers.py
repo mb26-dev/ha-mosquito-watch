@@ -1,12 +1,15 @@
 """Country sources for Mosquito Watch.
 
 Every country has one Provider: which regions and diseases it offers, how its weeks are
-counted and how to fetch the numbers. Two kinds exist:
+counted and how to fetch the numbers. Three kinds exist:
 
-- series providers (Thailand, Brazil) publish weekly cases with years of history; the
-  coordinator asks for one region and disease at a time.
+- series providers (Thailand, Brazil, Singapore) publish weekly cases; the coordinator asks
+  for one region and disease at a time. Singapore shows only its last weeks, so the
+  integration keeps adding them to its own history (merge_series, observed).
 - snapshot providers (Malaysia, United States) publish only today's numbers; one request
   returns every region, and the integration builds the weekly history itself.
+- the world provider (Global Dengue Observatory) publishes monthly cases of every country
+  with the average season as baseline; one file covers all countries (monthly).
 """
 
 from __future__ import annotations
@@ -23,8 +26,9 @@ import aiohttp
 from . import geo
 from .api import DengueApi, DengueApiError
 from .const import PROVINCES, REQUEST_TIMEOUT, USER_AGENT
-from .sources import SourceParseError, parse_cdc, parse_idengue, parse_infodengue
+from .sources import SourceParseError, parse_cdc, parse_idengue, parse_infodengue, parse_nea_weekly, parse_sg_clusters
 from .surveillance import CALENDAR, MMWR, WeekScheme, from_buddhist
+from .world import ISO3, CountryMonths, WorldParseError, parse_gdo
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -87,6 +91,9 @@ class Provider:
     scheme: WeekScheme = CALENDAR
     snapshot = False  # True: one request returns all regions for today
     snapshot_kind = "daily"
+    monthly = False  # True: monthly numbers of every country in one file (world)
+    merge_series = False  # True: each answer holds only the last weeks; add them to the history
+    observed = False  # True: the history is what the integration has seen (missing week = unknown)
     request_gap = 2.0
     region_word = "region"
 
@@ -360,11 +367,130 @@ class UnitedStatesProvider(Provider):
         return slugify(name)
 
 
+# ---------- Singapore ----------
+
+NEA_URL = "https://www.nea.gov.sg/service-and-information/dengue-zika/dengue-cases-and-trends"
+SG_CLUSTERS = "https://api-open.data.gov.sg/v1/public/api/datasets/d_dbfabf16158d1b0e1c420627c0819168/poll-download"
+
+
+def _encode_clusters(text: str) -> list[dict]:
+    clusters = parse_sg_clusters(text)
+    for c in clusters:
+        c["outline"] = geo.encode(geo.simplify(c.pop("rings"), 0.00008))
+    return [c for c in clusters if c["outline"]]
+
+
+class SingaporeProvider(Provider):
+    """NEA weekly dengue cases (last seven E-weeks) and the active dengue clusters."""
+
+    country = "SG"
+    title = "Singapore"
+    source_name = "NEA Singapore · weekly cases and dengue clusters"
+    manufacturer = "National Environment Agency (NEA), Singapore"
+    model = "Weekly dengue cases and clusters"
+    attribution = ("Data: National Environment Agency (NEA), Singapore; dengue clusters from data.gov.sg "
+                   "(Singapore Open Data Licence). Unofficial integration, not affiliated with the NEA.")
+    source_url = NEA_URL
+    diseases = {"dengue": "Dengue"}
+    scheme = MMWR  # NEA E-weeks run Sunday to Saturday, week 1 as in MMWR
+    region_word = "country"
+    merge_series = True
+    observed = True
+
+    def __init__(self, session: aiohttp.ClientSession, area: str | None = None) -> None:
+        super().__init__(session, area)
+        self.clusters: list[dict] | None = None
+        self.clusters_fetched: str | None = None
+
+    async def async_regions(self) -> dict[str, Region]:
+        return await _bundled_regions("SG", {"singapore": ("Singapore", None)})
+
+    async def async_series(self, region: str, disease: str, since: tuple[int, int] | None = None) -> tuple[Series, dict]:
+        page = await _get(self.session, NEA_URL, "text/html")
+        try:
+            series, info = await asyncio.get_running_loop().run_in_executor(None, parse_nea_weekly, page)
+        except SourceParseError as err:
+            raise ProviderError(str(err)) from err
+        await self.async_update_clusters()
+        return series, info
+
+    async def async_update_clusters(self) -> None:
+        """Active clusters with their outlines; kept from the last answer when the portal fails."""
+        from homeassistant.util import dt as dt_util  # noqa: PLC0415
+
+        try:
+            meta = json.loads(await _get(self.session, SG_CLUSTERS, "application/json"))
+            url = meta["data"]["url"]
+            text = await _get(self.session, url, "application/geo+json")
+            self.clusters = await asyncio.get_running_loop().run_in_executor(None, _encode_clusters, text)
+            self.clusters_fetched = dt_util.utcnow().isoformat()
+        except (ProviderError, ValueError, KeyError, TypeError, SourceParseError) as err:
+            _LOGGER.warning("Singapore dengue clusters not available: %s", err)
+
+    async def async_outlines(self, regions: list[str]) -> dict[str, Any]:
+        outlines = await _outlines("SG")
+        world = await _outlines("XW")
+        context = {k: world[k] for k in ("MYS",) if k in world}
+        return {"regions": {r: outlines[r] for r in regions if r in outlines}, "context": context}
+
+    def slug(self, region: str, name: str) -> str:
+        return "singapore"
+
+
+# ---------- World (Global Dengue Observatory) ----------
+
+GDO_URL = "https://globaldengueobservatory.org/pages/www/global_dengue_data.csv"
+GDO_MIRROR = ("https://raw.githubusercontent.com/DengueGlobalObservatory/DENV_global_observatory/"
+              "main/docs/pages/www/global_dengue_data.csv")
+
+
+class WorldProvider(Provider):
+    """Monthly dengue cases per country (WHO, PAHO, WHO SEARO and the observatory's nowcast)."""
+
+    country = "XW"  # user-assigned ISO code: not a real country
+    title = "World"
+    source_name = "Global Dengue Observatory (LSHTM) · WHO / PAHO / SEARO"
+    manufacturer = "Global Dengue Observatory, London School of Hygiene & Tropical Medicine"
+    model = "Monthly dengue cases per country"
+    attribution = ("Data: Global Dengue Observatory (LSHTM, MIT licence) from WHO, PAHO and WHO SEARO reports "
+                   "with nowcasts for months not reported yet. Unofficial integration, not affiliated with the "
+                   "observatory or WHO.")
+    source_url = "https://globaldengueobservatory.org"
+    diseases = {"dengue": "Dengue"}
+    scheme = MMWR  # not used: the numbers are monthly
+    monthly = True
+    region_word = "country"
+
+    async def async_regions(self) -> dict[str, Region]:
+        return await _bundled_regions("XW", {iso3: (name, None) for iso3, (_, name) in ISO3.items()})
+
+    async def async_text(self) -> str:
+        try:
+            return await _get(self.session, GDO_URL, "text/csv")
+        except ProviderError as err:
+            _LOGGER.debug("Observatory site failed (%s), trying the GitHub copy", err)
+            return await _get(self.session, GDO_MIRROR, "text/csv")
+
+    async def async_world(self) -> tuple[str, dict[str, CountryMonths]]:
+        text = await self.async_text()
+        try:
+            return text, await asyncio.get_running_loop().run_in_executor(None, parse_gdo, text)
+        except WorldParseError as err:
+            raise ProviderError(str(err)) from err
+
+    def slug(self, region: str, name: str) -> str:
+        from homeassistant.util import slugify  # noqa: PLC0415
+
+        return slugify(name)
+
+
 PROVIDERS: dict[str, type[Provider]] = {
     "TH": ThailandProvider,
     "BR": BrazilProvider,
     "MY": MalaysiaProvider,
+    "SG": SingaporeProvider,
     "US": UnitedStatesProvider,
+    "XW": WorldProvider,
 }
 COUNTRY_NAMES = {code: cls.title for code, cls in PROVIDERS.items()}
 

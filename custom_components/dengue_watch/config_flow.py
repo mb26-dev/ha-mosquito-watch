@@ -34,25 +34,31 @@ COUNTRY_LABELS = {
     "TH": "Thailand · DDC Report 506 · 77 provinces · dengue, malaria, chikungunya, Zika",
     "BR": "Brazil · InfoDengue · every municipality · dengue, chikungunya, Zika",
     "MY": "Malaysia · iDengue (MOH) · 15 states · dengue",
+    "SG": "Singapore · NEA · weekly cases and dengue clusters · dengue",
     "US": "United States & territories · CDC ArboNET · locally acquired dengue",
+    "XW": "World · Global Dengue Observatory · 85 countries, monthly · dengue · travel check",
 }
+# detailed sources first; Singapore before Malaysia, its neighbour within 40 km
+DETAILED = ["SG", "TH", "MY", "BR", "US"]
 
 
 def detect_country(hass: HomeAssistant) -> str:
-    """The country of the home location: nearest bundled region within 300 km, else the HA country."""
+    """The source for the home location: a detailed country within 40 km of one of its regions,
+    else the world source when the home is in one of its countries, else the nearest detailed
+    country within 300 km, else the world source."""
     home = (hass.config.longitude, hass.config.latitude)
-    for country in PROVIDERS:
+    for country in DETAILED:
         if any(geo.distance(text, home) < 40 for text in geo.load_country(country).values()):
             return country
+    if any(geo.contains(text, home) for text in geo.load_country("XW").values()):
+        return "XW"
     best, best_km = None, 300.0
-    for country in PROVIDERS:
+    for country in DETAILED:
         for text in geo.load_country(country).values():
             c = geo.centroid(text)
             if c and (d := geo.km(home, c)) < best_km:
                 best, best_km = country, d
-    if best:
-        return best
-    return hass.config.country if hass.config.country in PROVIDERS else "TH"
+    return best or "XW"
 
 
 def detect_state(hass: HomeAssistant) -> str:
@@ -106,6 +112,8 @@ def _regions_schema(provider: Provider, regions: dict[str, Region], chosen: list
 async def _probe(provider: Provider, region: str) -> bool:
     """One small request to know that the source answers."""
     try:
+        if provider.monthly:
+            return bool((await provider.async_world())[1])
         if provider.snapshot:
             return bool((await provider.async_snapshot()).values)
         since = None
@@ -141,7 +149,7 @@ class MosquitoWatchConfigFlow(ConfigFlow, domain=DOMAIN):
             if self._country == "BR":
                 return await self.async_step_state()
             return await self.async_step_regions()
-        options = [selector.SelectOptionDict(value=c, label=COUNTRY_LABELS[c]) for c in PROVIDERS]
+        options = [selector.SelectOptionDict(value=c, label=COUNTRY_LABELS[c]) for c in ["TH", "BR", "MY", "SG", "US", "XW"]]
         default = await self.hass.async_add_executor_job(detect_country, self.hass)
         schema = vol.Schema({vol.Required(CONF_COUNTRY, default=default): selector.SelectSelector(
             selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.LIST))})

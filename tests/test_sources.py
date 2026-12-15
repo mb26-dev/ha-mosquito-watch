@@ -21,6 +21,7 @@ def load(name):
 sv = load("surveillance")
 src = load("sources")
 geo = load("geo")
+wd = load("world")
 FIX = ROOT / "tests/fixtures"
 
 
@@ -138,11 +139,91 @@ def test_geo_roundtrip():
 
 
 def test_bundled_outlines():
-    for country, count in (("TH", 77), ("MY", 15), ("US", 56), ("BR", 27)):
+    for country, count in (("TH", 77), ("MY", 15), ("US", 56), ("BR", 27), ("XW", 85), ("SG", 1)):
         regions = geo.load_country(country)
         assert len(regions) == count, (country, len(regions))
         assert all(geo.centroid(t) for t in regions.values())
 
+
+
+def test_nea_weekly():
+    series, info = src.parse_nea_weekly((FIX / "nea_dengue_cases_2026-12-14.html").read_text())
+    # the running week 50 is left out
+    assert series == {2026: {44: 54.0, 45: 73.0, 46: 98.0, 47: 78.0, 48: 90.0, 49: 113.0}}
+    assert info["running_week"] == {"year": 2026, "week": 50, "cases": 8.0}
+    assert info["year_total"] == {"weeks": 49, "year": 2026, "cases": 3338.0}
+    # NEA E-weeks are MMWR weeks: EW44 2026 starts on Sunday 1 November
+    assert sv.MMWR.week_start(2026, 44) == date(2026, 11, 1)
+    status = sv.evaluate(series, date(2026, 12, 14), scheme=sv.MMWR, observed=True)
+    assert status.baseline == "recent" and status.level is not None
+    assert status.cases_window == 78 + 90 + 113 + 98
+
+
+def test_nea_weekly_across_new_year():
+    rows = ",".join(
+        f'{{\\"label\\":\\"EW{w}:\\u003cbr/\\u003ex\\",\\"value\\":{v},\\"isCurrent\\":{"true" if w == 2 else "false"}}}'
+        for w, v in ((51, 10), (52, 11), (53, 12), (1, 13), (2, 4)))
+    page = f"E-weeks (2027) [{rows}]"
+    series, info = src.parse_nea_weekly(page)
+    assert series == {2026: {51: 10.0, 52: 11.0, 53: 12.0}, 2027: {1: 13.0}}
+    assert info["running_week"]["year"] == 2027
+
+
+def test_sg_clusters():
+    clusters = src.parse_sg_clusters((FIX / "sg_dengue_clusters_2026-12-15.geojson").read_text())
+    assert [c["cases"] for c in clusters] == [3, 3]
+    assert clusters[0]["locality"].startswith("Kang Ching Rd")
+    assert clusters[0]["updated"] == "2026-12-08"
+    ring = clusters[0]["rings"][0]
+    assert 103.7 < ring[0][0] < 103.8 and 1.3 < ring[0][1] < 1.4
+
+
+def gdo():
+    return wd.parse_gdo((FIX / "gdo_global_dengue_data_2026-12-15.csv").read_text())
+
+
+def test_gdo_parse():
+    world = gdo()
+    assert len(world) == 85
+    assert world["VNM"].name == "Vietnam" and world["VNM"].iso2 == "VN"
+    assert world["LAO"].name == "Laos"
+    rows = {(r.year, r.month): r for r in world["VNM"].rows}
+    assert rows[(2026, 10)].observed and rows[(2026, 10)].cases == 64626 and rows[(2026, 10)].source == "WHO"
+    assert not rows[(2026, 11)].observed and rows[(2026, 11)].source == "Estimates"
+    assert rows[(2026, 12)].cases is None
+
+
+def test_gdo_levels():
+    world = gdo()
+    today = date(2026, 12, 15)
+    vn = wd.evaluate_country(world["VNM"], today)
+    # November is the observatory's nowcast: 25 044 against 18 052 in an average season
+    assert vn.last_week == (2026, 11) and vn.estimated and vn.source == "Estimates"
+    assert vn.level == "elevated" and vn.ratio == 1.39
+    assert vn.last_reported == (2026, 10)
+    assert len(vn.weeks) == 12 and vn.weeks[-1].median == 18052
+    pe = wd.evaluate_country(world["PER"], today)
+    assert pe.level == "high" and not pe.estimated
+    sg = wd.evaluate_country(world["SGP"], today)
+    assert sg.level == "low"
+
+
+def test_gdo_season():
+    th = gdo()["THA"]
+    assert wd.season_class(th, 7) == "peak_season"
+    assert wd.season_class(th, 1) == "off_season"
+    prof = wd.profile(th)
+    assert set(prof) == set(range(1, 13))
+    br = gdo()["BRA"]
+    assert wd.season_class(br, 3) == "peak_season" and wd.season_class(br, 9) == "off_season"
+
+
+def test_gdo_bad_file():
+    try:
+        wd.parse_gdo("a,b\n1,2\n")
+    except wd.WorldParseError:
+        return
+    raise AssertionError("no error")
 
 if __name__ == "__main__":
     fails = 0

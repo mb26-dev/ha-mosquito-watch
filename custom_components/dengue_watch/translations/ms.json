@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Mosquito Watch",
-        "description": "Kes mingguan penyakit bawaan nyamuk mengikut kawasan daripada pengawasan penyakit kebangsaan, dibandingkan dengan tahun-tahun sebelumnya. Pilih negara sumber data. Integrasi tidak rasmi, tiada kaitan dengan mana-mana pihak berkuasa kesihatan.",
+        "description": "Kes mingguan penyakit bawaan nyamuk mengikut kawasan daripada pengawasan penyakit kebangsaan, dibandingkan dengan tahun-tahun sebelumnya. Pilih negara sumber data. Integrasi tidak rasmi, tiada kaitan dengan mana-mana pihak berkuasa kesihatan. *World* merangkumi 85 negara dengan angka bulanan dan semakan perjalanan.",
         "data": {
           "country": "Negara dan sumber"
         }
@@ -81,11 +81,35 @@
       },
       "breeding_score": {
         "name": "Skor pembiakan"
+      },
+      "cases_month": {
+        "name": "Kes {disease} bulan lepas"
+      },
+      "clusters": {
+        "name": "Kluster denggi"
+      },
+      "trip": {
+        "name": "Semakan perjalanan",
+        "state": {
+          "off_season": "Luar musim",
+          "in_season": "Dalam musim",
+          "peak_season": "Kemuncak musim"
+        }
       }
     },
     "binary_sensor": {
       "alert": {
         "name": "Amaran"
+      }
+    },
+    "select": {
+      "trip_destination": {
+        "name": "Destinasi perjalanan"
+      }
+    },
+    "date": {
+      "trip_date": {
+        "name": "Tarikh perjalanan"
       }
     }
   },
@@ -95,6 +119,12 @@
         "elevated": "Meningkat",
         "high": "Tinggi"
       }
+    }
+  },
+  "issues": {
+    "source_down": {
+      "title": "Mosquito Watch: sumber tidak dapat dicapai",
+      "description": "**{source}** tidak menjawab untuk **{entry}** sejak {since}. Sensor mengekalkan nilai terakhir sehingga ia kembali.\n\nRalat terakhir: `{error}`"
     }
   }
 }
