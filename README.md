@@ -97,6 +97,7 @@ After installing, open a dashboard → **Add card** → **Mosquito Watch**. It f
 type: custom:mosquito-watch-card
 country: TH       # optional: TH, BR, MY, SG, US or XW (world)
 disease: dengue   # optional
+region: USA       # optional: region shown first, the code from the region's `region` attribute
 ```
 
 The first full download after setup takes a few minutes in Thailand (about 10 s per province and disease) and a few seconds elsewhere; the card fills in as the data arrives.

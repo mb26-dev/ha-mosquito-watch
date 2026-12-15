@@ -213,10 +213,12 @@ class MosquitoWatchCard extends HTMLElement {
     const c = { map_height: 320, ...config };
     c.country = c.country ? word(c.country).toUpperCase().slice(0, 2) : null;
     c.disease = c.disease ? word(c.disease).toLowerCase() : null;
+    c.region = c.region ? String(c.region).replace(/[^A-Za-z0-9_:-]/g, "") : null;
     this._config = c;
     this._country = c.country;
     this._disease = c.disease;
-    this._sel = null;
+    this._sel = c.region;
+    this._selAuto = false;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._key = "";
     if (this._hass) this._render();
@@ -390,7 +392,7 @@ class MosquitoWatchCard extends HTMLElement {
       this._ro.observe(mapEl);
     }
     this.shadowRoot.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { this._disease = b.dataset.d; this._render(); }));
-    this.shadowRoot.querySelectorAll(".cty button").forEach((b) => b.addEventListener("click", () => { this._country = b.dataset.c; this._sel = null; this._disease = this._config.disease; this._render(); }));
+    this.shadowRoot.querySelectorAll(".cty button").forEach((b) => b.addEventListener("click", () => { this._country = b.dataset.c; this._sel = b.dataset.c === this._config.country ? this._config.region : null; this._disease = this._config.disease; this._render(); }));
     this.shadowRoot.querySelectorAll("[data-p]").forEach((el) => el.addEventListener("click", () => { this._sel = el.dataset.p; this._selAuto = false; this._render(); }));
     this.shadowRoot.querySelectorAll("[data-trip]").forEach((el) => el.addEventListener("click", (ev) => {
       ev.stopPropagation();
