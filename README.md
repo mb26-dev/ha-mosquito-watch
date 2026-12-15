@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-hacs.svg" alt="HACS Custom"></a>
-  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-release.svg" alt="Release v0.5.0"></a>
+  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-release.svg" alt="Release v0.5.1"></a>
   <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-ha.svg" alt="Home Assistant 2024.8+">
   <a href="LICENSE"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-license.svg" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-kofi.svg" alt="Ko-fi"></a>
@@ -45,7 +45,7 @@ Mosquito apps and weather cards can tell you when conditions favour mosquitoes. 
 
 Malaysia, Singapore and the United States publish only their latest numbers, not a history. For them the level starts as *collecting data* (Singapore has enough at once) and compares the last 4 weeks with the weeks before them once 6 weeks are recorded; from the third year on it uses the median of the years before, like the other countries.
 
-**World:** one country is one region. The level compares the newest month with the average of that calendar month in past seasons. National reports reach WHO with a delay of one to four months; for the months in between the observatory publishes a nowcast, which the integration uses and marks as an estimate (`estimated: true`). Use the world source wherever there is no detailed source, and as a travel check. The Philippines and Indonesia are not in the observatory's file yet.
+**World:** one country is one region. The level compares the newest month with the average of that calendar month in past seasons. National reports reach WHO with a delay of one to four months; for the months in between the observatory publishes a nowcast, which the integration uses and marks as an estimate (`estimated: true`). Setup starts with country groups (near my home, United States & Puerto Rico, North & Central America, Caribbean, South America, East & Southeast Asia, South Asia, Pacific, Africa, all); near my home and the United States are preselected, and the next step lets you add or remove single countries. Use the world source wherever there is no detailed source, and as a travel check. The Philippines and Indonesia are not in the observatory's file yet.
 
 Checked and not usable yet without a relay (no machine-readable regional data, or not reachable from everywhere): PAHO PLISA, Mexico (weekly case files of 30+ MB), Taiwan CDC, Bangladesh DGHS, Sri Lanka, Peru, Colombia, Argentina, the Philippines. Pull requests or hints for more sources are welcome.
 

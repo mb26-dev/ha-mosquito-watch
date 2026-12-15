@@ -29,6 +29,10 @@ from .const import (
 )
 from .coordinator import entry_area, entry_country, entry_diseases, entry_regions
 from .providers import BRAZIL_STATES, PROVIDERS, Provider, ProviderError, Region, provider_for
+from .world import ISO3, WORLD_GROUPS
+
+CONF_GROUPS = "groups"
+WORLD_GROUP_KEYS = ["near_home", *WORLD_GROUPS, "all"]
 
 COUNTRY_LABELS = {
     "TH": "Thailand · DDC Report 506 · 77 provinces · dengue, malaria, chikungunya, Zika",
@@ -142,12 +146,15 @@ class MosquitoWatchConfigFlow(ConfigFlow, domain=DOMAIN):
         self._area: str | None = None
         self._provider: Provider | None = None
         self._regions: dict[str, Region] = {}
+        self._groups: list[str] | None = None
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             self._country = user_input[CONF_COUNTRY]
             if self._country == "BR":
                 return await self.async_step_state()
+            if self._country == "XW":
+                return await self.async_step_groups()
             return await self.async_step_regions()
         options = [selector.SelectOptionDict(value=c, label=COUNTRY_LABELS[c]) for c in ["TH", "BR", "MY", "SG", "US", "XW"]]
         default = await self.hass.async_add_executor_job(detect_country, self.hass)
@@ -164,6 +171,16 @@ class MosquitoWatchConfigFlow(ConfigFlow, domain=DOMAIN):
         schema = vol.Schema({vol.Required(CONF_AREA, default=default): selector.SelectSelector(
             selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.DROPDOWN))})
         return self.async_show_form(step_id="state", data_schema=schema)
+
+    async def async_step_groups(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """World source: quick selection of countries before the full list."""
+        if user_input is not None:
+            self._groups = list(user_input.get(CONF_GROUPS) or [])
+            return await self.async_step_regions()
+        schema = vol.Schema({vol.Required(CONF_GROUPS, default=["near_home", "united_states"]): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=WORLD_GROUP_KEYS, multiple=True, translation_key=CONF_GROUPS,
+                                          mode=selector.SelectSelectorMode.LIST))})
+        return self.async_show_form(step_id="groups", data_schema=schema)
 
     async def async_step_regions(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -197,6 +214,13 @@ class MosquitoWatchConfigFlow(ConfigFlow, domain=DOMAIN):
         else:
             outlines = getattr(provider, "_mesh", None) if self._country == "BR" else None
             chosen = await self.hass.async_add_executor_job(nearby, self.hass, self._country, self._regions, outlines)
+            if self._country == "XW":
+                groups = self._groups if self._groups is not None else ["near_home", "united_states"]
+                picked = list(chosen) if "near_home" in groups else []
+                for group in groups:
+                    members = list(ISO3) if group == "all" else WORLD_GROUPS.get(group, [])
+                    picked += [c for c in members if c not in picked]
+                chosen = picked or chosen
             diseases = list(provider.diseases)
         return self.async_show_form(
             step_id="regions",

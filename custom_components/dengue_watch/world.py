@@ -116,6 +116,19 @@ GDO_COUNTRIES: dict[str, tuple[str, str, str]] = {
     "Wallis And Futuna": ("WLF", "WF", "Wallis and Futuna"),
 }
 ISO3 = {iso3: (iso2, name) for iso3, iso2, name in GDO_COUNTRIES.values()}
+
+# quick selections for the setup of the world source (ISO 3166-1 alpha-3)
+WORLD_GROUPS: dict[str, list[str]] = {
+    "united_states": ["USA", "PRI"],
+    "north_central_america": ["BLZ", "CRI", "GTM", "HND", "MEX", "PAN", "SLV", "USA"],
+    "caribbean": ["ABW", "ATG", "BHS", "BLM", "BRB", "CUB", "CYM", "DOM", "GLP", "GRD", "JAM", "KNA", "LCA",
+                  "MAF", "MTQ", "PRI", "SXM", "TCA", "TTO", "VCT", "VGB"],
+    "south_america": ["ARG", "BOL", "BRA", "CHL", "COL", "ECU", "GUF", "GUY", "PER", "PRY", "SUR", "URY", "VEN"],
+    "east_southeast_asia": ["CHN", "KHM", "LAO", "MMR", "MYS", "SGP", "THA", "TLS", "VNM"],
+    "south_asia": ["AFG", "BGD", "BTN", "IND", "LKA", "MDV", "NPL", "PAK"],
+    "pacific": ["AUS", "COK", "FJI", "FSM", "KIR", "MHL", "NCL", "PLW", "PYF", "SLB", "TON", "TUV", "VUT", "WLF", "WSM"],
+    "africa": ["BFA", "CIV", "ERI", "ETH", "KEN", "MRT", "REU", "SDN", "SEN", "SYC", "TZA"],
+}
 ISO2_TO_ISO3 = {iso2: iso3 for iso3, (iso2, _) in ISO3.items()}
 
 HEADER = ("Region", "Country", "source", "Data_status", "Year", "Month", "cases", "Ave_season_monthly_cases")

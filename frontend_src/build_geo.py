@@ -68,7 +68,7 @@ def world(admin0_path: str) -> dict[str, str]:
         bx0, by0, bx1, by1 = _bbox(rings)
         size = max(bx1 - bx0, by1 - by0)
         tol = min(0.05, max(0.002, size * 0.004))
-        min_area = (size * 0.012) ** 2 if size > 3 else 0.0
+        min_area = min((size * 0.012) ** 2, 0.08) if size > 3 else 0.0  # keep islands such as Hawaii
         out[iso3] = geo.encode(geo.simplify(rings, tol, min_area))
     return out
 

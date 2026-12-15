@@ -22,6 +22,13 @@
           "regions": "Regions",
           "diseases": "Diseases"
         }
+      },
+      "groups": {
+        "title": "World: countries",
+        "description": "Pick groups of countries; the next step lists all 85 countries with these preselected, so you can still add or remove single ones.",
+        "data": {
+          "groups": "Country groups"
+        }
       }
     },
     "error": {
@@ -118,6 +125,20 @@
       "options": {
         "elevated": "Elevated",
         "high": "High"
+      }
+    },
+    "groups": {
+      "options": {
+        "near_home": "Near my home",
+        "united_states": "United States & Puerto Rico",
+        "north_central_america": "North & Central America",
+        "caribbean": "Caribbean",
+        "south_america": "South America",
+        "east_southeast_asia": "East & Southeast Asia",
+        "south_asia": "South Asia",
+        "pacific": "Pacific",
+        "africa": "Africa",
+        "all": "All 85 countries"
       }
     }
   },

@@ -22,6 +22,13 @@
           "regions": "Regiões",
           "diseases": "Doenças"
         }
+      },
+      "groups": {
+        "title": "Mundo: países",
+        "description": "Escolha grupos de países; o passo seguinte lista os 85 países com estes pré-selecionados, e ainda pode adicionar ou remover países.",
+        "data": {
+          "groups": "Grupos de países"
+        }
       }
     },
     "error": {
@@ -118,6 +125,20 @@
       "options": {
         "elevated": "Elevado",
         "high": "Alto"
+      }
+    },
+    "groups": {
+      "options": {
+        "near_home": "Perto de casa",
+        "united_states": "Estados Unidos e Porto Rico",
+        "north_central_america": "América do Norte e Central",
+        "caribbean": "Caraíbas",
+        "south_america": "América do Sul",
+        "east_southeast_asia": "Ásia Oriental e Sudeste Asiático",
+        "south_asia": "Sul da Ásia",
+        "pacific": "Pacífico",
+        "africa": "África",
+        "all": "Todos os 85 países"
       }
     }
   },

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 - 2026-12-15
+
+- **World setup with country groups:** the first step offers *Near my home*, *United States & Puerto Rico*, North & Central America, Caribbean, South America, East & Southeast Asia, South Asia, Pacific, Africa and all 85 countries. *Near my home* and the United States are preselected, so the US is part of every new world entry; single countries can still be added or removed in the next step.
+- Hawaii and other small islands are part of the country outlines again.
+- Card: in the world view the map shows the part of the world around the selected country instead of zooming out to every continent at once.
+
 ## 0.5.0 - 2026-12-15
 
 - **World source:** monthly dengue for 85 countries and territories from the Global Dengue Observatory (LSHTM), based on WHO, PAHO and WHO SEARO reports, with the average past season as baseline and the observatory's nowcast for months not reported yet (marked as estimate).

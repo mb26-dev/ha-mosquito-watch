@@ -22,6 +22,13 @@
           "regions": "Kawasan",
           "diseases": "Penyakit"
         }
+      },
+      "groups": {
+        "title": "Dunia: negara",
+        "description": "Pilih kumpulan negara; langkah seterusnya menyenaraikan kesemua 85 negara dengan pilihan ini, dan anda masih boleh menambah atau membuang negara.",
+        "data": {
+          "groups": "Kumpulan negara"
+        }
       }
     },
     "error": {
@@ -118,6 +125,20 @@
       "options": {
         "elevated": "Meningkat",
         "high": "Tinggi"
+      }
+    },
+    "groups": {
+      "options": {
+        "near_home": "Berhampiran rumah",
+        "united_states": "Amerika Syarikat & Puerto Rico",
+        "north_central_america": "Amerika Utara & Tengah",
+        "caribbean": "Caribbean",
+        "south_america": "Amerika Selatan",
+        "east_southeast_asia": "Asia Timur & Tenggara",
+        "south_asia": "Asia Selatan",
+        "pacific": "Pasifik",
+        "africa": "Afrika",
+        "all": "Kesemua 85 negara"
       }
     }
   },

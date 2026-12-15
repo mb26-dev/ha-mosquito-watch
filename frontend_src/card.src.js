@@ -4,7 +4,7 @@
  * thailand.json by Apisit Toompakdee (MIT), Malaysia, United States and Brazilian states from
  * Natural Earth (public domain), Brazilian municipalities from IBGE, the world map and Singapore
  * from Natural Earth admin 0, Singapore dengue clusters from NEA (data.gov.sg). */
-const MW_VERSION = "0.5.0";
+const MW_VERSION = "0.5.1";
 const MW_ICON = "/*__ICON__*/";
 const IC = /*__ICONS__*/{}; // small icons of the card (frontend_src/icons)
 const SEASON_ICON = { off_season: "season_off", in_season: "season_in", peak_season: "season_peak" };
@@ -406,8 +406,18 @@ class MosquitoWatchCard extends HTMLElement {
   _mapSvg(g, dm, names, pn, T) {
     const drawn = names.filter((n) => rings(g, n).length);
     if (!drawn.length) return `<div class="nodata">${esc(T.mapNone)}</div>`;
-    // view: the selected regions plus a margin, keeping the aspect sensible
-    let [x0, y0, x1, y1] = bboxOf(g, drawn);
+    // view: the selected regions plus a margin, keeping the aspect sensible. In the world view
+    // countries on several continents would shrink to dots: show the part around the selected one
+    let focus = drawn;
+    if (this._country === "XW" && drawn.length > 1) {
+      const [a0, , a1] = bboxOf(g, drawn);
+      const c0 = centroid(g, this._sel) || centroid(g, drawn[0]);
+      if (a1 - a0 > 120 && c0) {
+        const near = drawn.filter((n) => { const c = centroid(g, n); return c && Math.abs(c[0] - c0[0]) < 55 && Math.abs(c[1] - c0[1]) < 45; });
+        if (near.length) focus = near;
+      }
+    }
+    let [x0, y0, x1, y1] = bboxOf(g, focus);
     // a single small region (a municipality) gets more of its surroundings
     const minPad = drawn.length === 1 ? Math.max(0.15, Math.max(x1 - x0, y1 - y0) * 0.35) : 0.06;
     const padX = Math.max((x1 - x0) * 0.12, minPad), padY = Math.max((y1 - y0) * 0.12, minPad);
