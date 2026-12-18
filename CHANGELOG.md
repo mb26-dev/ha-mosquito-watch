@@ -1,9 +1,13 @@
 # Changelog
 
-## 0.5.2 - unreleased
+## 0.5.2 - 2026-12-18
 
+Mosquito Watch is now in the HACS default store: search for it in HACS, no custom repository needed.
+
+- **Country groups in *Configure*:** world entries offer the same groups as the setup (near my home, United States & Puerto Rico, regions of the world, all 85 countries). Your current countries stay selected and the countries of the picked groups are added.
 - **New map look:** deeper ocean with coastline glow, land relief for neighbours without data, level fills with depth, the selected region lifted with a gold rim, label pills with the level colour, a new home pin and cluster markers. Animations respect reduced motion.
 - The card URL version (manifest version plus file time) is read in the executor, so the event loop does no file system calls (thanks to frenck for the review).
+- Tests for the config and options flow with country groups, and a check that manifest, card, badge, README and CHANGELOG carry the same version.
 
 ## 0.5.1 - 2026-12-15
 

@@ -46,3 +46,15 @@ jobs:
       - run: python tests/test_surveillance.py
       - run: python tests/test_breeding.py
       - run: python tests/test_sources.py
+      - run: python tests/test_version.py
+
+  flow:
+    name: Config flow tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install pytest-homeassistant-custom-component
+      - run: pytest tests/test_config_flow.py

@@ -43,6 +43,13 @@
   },
   "options": {
     "step": {
+      "groups": {
+        "title": "World: add countries",
+        "description": "Your current countries stay selected. Pick groups to add their countries; the next step lists all 85 countries, so you can still add or remove single ones. Leave it empty to keep the selection as it is.",
+        "data": {
+          "groups": "Country groups"
+        }
+      },
       "init": {
         "title": "Settings",
         "description": "Source: {source}.\n\nThe region alert switches on when a disease reaches the alert level. For the local breeding outlook, pick a rain sensor (amount in mm or rate in mm/h) and optionally outdoor temperature and humidity; it reads their last 14 days from the recorder.",

@@ -43,6 +43,13 @@
   },
   "options": {
     "step": {
+      "groups": {
+        "title": "Dunia: tambah negara",
+        "description": "Negara semasa anda kekal dipilih. Pilih kumpulan untuk menambah negaranya; langkah seterusnya menyenaraikan kesemua 85 negara, dan anda masih boleh menambah atau membuang negara. Biarkan kosong untuk mengekalkan pilihan.",
+        "data": {
+          "groups": "Kumpulan negara"
+        }
+      },
       "init": {
         "title": "Tetapan",
         "description": "Sumber: {source}.\n\nAmaran kawasan dihidupkan apabila sesuatu penyakit mencapai tahap amaran. Untuk ramalan pembiakan setempat, pilih sensor hujan (jumlah dalam mm atau kadar dalam mm/j) dan, jika mahu, suhu serta kelembapan luar; data 14 hari terakhir dibaca daripada perakam.",

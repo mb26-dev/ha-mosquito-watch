@@ -43,6 +43,13 @@
   },
   "options": {
     "step": {
+      "groups": {
+        "title": "Mundo: adicionar países",
+        "description": "Os seus países atuais continuam selecionados. Escolha grupos para adicionar os respetivos países; o passo seguinte lista os 85 países, e ainda pode adicionar ou remover países. Deixe vazio para manter a seleção.",
+        "data": {
+          "groups": "Grupos de países"
+        }
+      },
       "init": {
         "title": "Configurações",
         "description": "Fonte: {source}.\n\nO alerta da região liga quando uma doença atinge o nível de alerta. Para a previsão local de criadouros, escolha um sensor de chuva (quantidade em mm ou taxa em mm/h) e, opcionalmente, temperatura e umidade externas; são lidos os últimos 14 dias do gravador.",

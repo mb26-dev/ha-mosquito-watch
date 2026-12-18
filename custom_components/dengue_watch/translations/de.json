@@ -43,6 +43,13 @@
   },
   "options": {
     "step": {
+      "groups": {
+        "title": "Welt: Länder ergänzen",
+        "description": "Deine bisherigen Länder bleiben ausgewählt. Wähle Gruppen, deren Länder dazukommen sollen; der nächste Schritt zeigt alle 85 Länder, einzelne kannst du dort noch dazu nehmen oder entfernen. Leer lassen, um die Auswahl unverändert zu lassen.",
+        "data": {
+          "groups": "Ländergruppen"
+        }
+      },
       "init": {
         "title": "Einstellungen",
         "description": "Quelle: {source}.\n\nDer Regions-Alarm schaltet ein, sobald eine Krankheit die Alarmstufe erreicht. Für die lokale Brut-Prognose einen Regensensor wählen (Menge in mm oder Rate in mm/h), optional Außentemperatur und -feuchte; gelesen werden die letzten 14 Tage aus dem Recorder.",

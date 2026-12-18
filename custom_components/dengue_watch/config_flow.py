@@ -96,6 +96,26 @@ def nearby(hass: HomeAssistant, country: str, regions: dict[str, Region], outlin
     return picked or [first]
 
 
+def add_groups(current: list[str], groups: list[str], near_home: list[str]) -> list[str]:
+    """The current world countries plus the members of the picked groups, in that order, no duplicates."""
+    picked = list(current)
+    for group in groups:
+        if group == "near_home":
+            members = near_home
+        elif group == "all":
+            members = list(ISO3)
+        else:
+            members = WORLD_GROUPS.get(group, [])
+        picked += [c for c in members if c not in picked]
+    return picked
+
+
+def _groups_schema(default: list[str]) -> vol.Schema:
+    return vol.Schema({vol.Optional(CONF_GROUPS, default=default): selector.SelectSelector(
+        selector.SelectSelectorConfig(options=WORLD_GROUP_KEYS, multiple=True, translation_key=CONF_GROUPS,
+                                      mode=selector.SelectSelectorMode.LIST))})
+
+
 def _region_label(country: str, r: Region) -> str:
     return f"{r.name} · {r.local}" if r.local else r.name
 
@@ -216,11 +236,7 @@ class MosquitoWatchConfigFlow(ConfigFlow, domain=DOMAIN):
             chosen = await self.hass.async_add_executor_job(nearby, self.hass, self._country, self._regions, outlines)
             if self._country == "XW":
                 groups = self._groups if self._groups is not None else ["near_home", "united_states"]
-                picked = list(chosen) if "near_home" in groups else []
-                for group in groups:
-                    members = list(ISO3) if group == "all" else WORLD_GROUPS.get(group, [])
-                    picked += [c for c in members if c not in picked]
-                chosen = picked or chosen
+                chosen = add_groups([], groups, chosen) or chosen
             diseases = list(provider.diseases)
         return self.async_show_form(
             step_id="regions",
@@ -239,10 +255,21 @@ class MosquitoWatchConfigFlow(ConfigFlow, domain=DOMAIN):
 class MosquitoWatchOptionsFlow(OptionsFlow):
     def __init__(self) -> None:
         self._regions: dict[str, Region] | None = None
+        self._groups: list[str] | None = None
+
+    async def async_step_groups(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """World entries: add groups of countries to the current selection before the full list."""
+        if user_input is not None:
+            self._groups = list(user_input.get(CONF_GROUPS) or [])
+            return await self.async_step_init()
+        return self.async_show_form(step_id="groups", data_schema=_groups_schema([]))
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         entry = self.config_entry
-        provider = provider_for(entry_country(entry), async_get_clientsession(self.hass), entry_area(entry))
+        country = entry_country(entry)
+        if country == "XW" and self._groups is None and user_input is None:
+            return await self.async_step_groups()
+        provider = provider_for(country, async_get_clientsession(self.hass), entry_area(entry))
         if self._regions is None:
             try:
                 self._regions = await provider.async_regions()
@@ -258,7 +285,13 @@ class MosquitoWatchOptionsFlow(OptionsFlow):
                     data["names"] = {r: self._regions[r].name for r in user_input[CONF_REGIONS] if r in self._regions}
                 return self.async_create_entry(data=data)
         opts = entry.options
-        schema = _regions_schema(provider, self._regions, entry_regions(entry), entry_diseases(entry))
+        chosen = entry_regions(entry)
+        if country == "XW" and self._groups:
+            near = []
+            if "near_home" in self._groups:
+                near = await self.hass.async_add_executor_job(nearby, self.hass, country, self._regions)
+            chosen = add_groups(chosen, self._groups, near)
+        schema = _regions_schema(provider, self._regions, chosen, entry_diseases(entry))
 
         def ent(key: str, device_classes: list[str]) -> tuple[vol.Optional, selector.EntitySelector]:
             current = opts.get(key)

@@ -43,6 +43,13 @@
   },
   "options": {
     "step": {
+      "groups": {
+        "title": "Mundo: añadir países",
+        "description": "Tus países actuales siguen seleccionados. Elige grupos para añadir sus países; el siguiente paso muestra los 85 países, y aún puedes añadir o quitar países. Déjalo vacío para mantener la selección.",
+        "data": {
+          "groups": "Grupos de países"
+        }
+      },
       "init": {
         "title": "Configuración",
         "description": "Fuente: {source}.\n\nLa alerta de la región se activa cuando una enfermedad alcanza el nivel de alerta. Para el pronóstico local de criaderos, elige un sensor de lluvia (cantidad en mm o intensidad en mm/h) y, opcionalmente, temperatura y humedad exteriores; se leen los últimos 14 días del registrador.",
