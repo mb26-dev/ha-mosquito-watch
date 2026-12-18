@@ -408,69 +408,120 @@ class MosquitoWatchCard extends HTMLElement {
   _mapSvg(g, dm, names, pn, T) {
     const drawn = names.filter((n) => rings(g, n).length);
     if (!drawn.length) return `<div class="nodata">${esc(T.mapNone)}</div>`;
-    // view: the selected regions plus a margin, keeping the aspect sensible. In the world view
-    // countries on several continents would shrink to dots: show the part around the selected one
     let focus = drawn;
     if (this._country === "XW" && drawn.length > 1) {
       const [a0, , a1] = bboxOf(g, drawn);
       const c0 = centroid(g, this._sel) || centroid(g, drawn[0]);
       if (a1 - a0 > 120 && c0) {
-        const near = drawn.filter((n) => { const c = centroid(g, n); return c && Math.abs(c[0] - c0[0]) < 55 && Math.abs(c[1] - c0[1]) < 45; });
+        const near = drawn.filter((n) => {
+          const c = centroid(g, n);
+          return c && Math.abs(c[0] - c0[0]) < 55 && Math.abs(c[1] - c0[1]) < 45;
+        });
         if (near.length) focus = near;
       }
     }
     let [x0, y0, x1, y1] = bboxOf(g, focus);
-    // a single small region (a municipality) gets more of its surroundings
     const minPad = drawn.length === 1 ? Math.max(0.15, Math.max(x1 - x0, y1 - y0) * 0.35) : 0.06;
     const padX = Math.max((x1 - x0) * 0.12, minPad), padY = Math.max((y1 - y0) * 0.12, minPad);
     x0 -= padX; x1 += padX; y0 -= padY; y1 += padY;
     const lat0 = (y0 + y1) / 2, k = Math.cos((lat0 * Math.PI) / 180);
-    // widen or heighten the view to the shape of the map box, so the region fills it
     const aspect = this._aspect || 1.5;
     const ratio = ((x1 - x0) * k) / (y1 - y0);
-    if (ratio < aspect) { const add = ((y1 - y0) * aspect / k - (x1 - x0)) / 2; x0 -= add; x1 += add; }
-    else { const add = (((x1 - x0) * k) / aspect - (y1 - y0)) / 2; y0 -= add; y1 += add; }
+    if (ratio < aspect) {
+      const add = ((y1 - y0) * aspect / k - (x1 - x0)) / 2;
+      x0 -= add; x1 += add;
+    } else {
+      const add = (((x1 - x0) * k) / aspect - (y1 - y0)) / 2;
+      y0 -= add; y1 += add;
+    }
     const W = Math.round(this._mapW || 700), sx = W / ((x1 - x0) * k), H = Math.round((y1 - y0) * sx);
     const P = ([x, y]) => [((x - x0) * k * sx).toFixed(1), ((y1 - y) * sx).toFixed(1)];
-    const path = (n) => rings(g, n).map((r) => "M" + r.map(P).map((p) => p.join(",")).join("L") + "Z").join("");
-    const visible = (n) => { const [a, b, c, d] = bboxOf(g, [n]); return c >= x0 && a <= x1 && d >= y0 && b <= y1; };
-    const ctxIds = Object.keys(g.context || {}).filter((n) => !dm[n] && visible(n));
-    const ctx = ctxIds.filter((n) => n.startsWith("uf:")).concat(ctxIds.filter((n) => !n.startsWith("uf:")))
-      .map((n) => `<path class="ctx ${n.startsWith("uf:") ? "uf" : ""}" d="${path(n)}"/>`).join("");
-    // islands and city states are a few pixels wide: draw them as a dot as well
-    const pxSize = (n) => { const [a, b, c, d] = bboxOf(g, [n]); return Math.max((c - a) * k * sx, (d - b) * sx); };
+    const pathCache = Object.create(null);
+    const path = (n) => pathCache[n] || (pathCache[n] = rings(g, n).map((r) => "M" + r.map(P).map((p) => p.join(",")).join("L") + "Z").join(""));
+    const visible = (n) => {
+      const [a, b, c, d] = bboxOf(g, [n]);
+      return c >= x0 && a <= x1 && d >= y0 && b <= y1;
+    };
+    const pxSize = (n) => {
+      const [a, b, c, d] = bboxOf(g, [n]);
+      return Math.max((c - a) * k * sx, (d - b) * sx);
+    };
     const world = this._country === "XW";
-    const sel = drawn.map((n) => {
-      const r = dm[n], col = LEVEL_COLOR[r.state];
-      const cls = `pv ${n === this._sel ? "sel" : ""}`;
-      let out = `<path class="${cls}" data-p="${esc(n)}" d="${path(n)}" style="--c:${col}"/>`;
+
+    // Context / neighbour regions
+    const ctxIds = Object.keys(g.context || {}).filter((n) => !dm[n] && visible(n));
+    const ctxOrdered = ctxIds.filter((n) => n.startsWith("uf:")).concat(ctxIds.filter((n) => !n.startsWith("uf:")));
+    const ctx = ctxOrdered.map((n) => {
+      const d = path(n), uf = n.startsWith("uf:");
+      return uf
+        ? `<path class="ctx uf" d="${d}"/>`
+        : `<path class="ctx" d="${d}"/><path class="ctx-tex" d="${d}"/>`;
+    }).join("");
+
+    // Draw non-selected active regions first, selected last so its gold border & glow sit on top
+    const drawOrder = drawn.filter((n) => n !== this._sel).concat(drawn.includes(this._sel) ? [this._sel] : []);
+
+    // Pure-vector bathymetry / shallow-water coastal shelf shimmer (fast even with 85+ regions)
+    const shelfPaths = ctxOrdered.concat(drawOrder).map((n) => path(n));
+    const shelf = shelfPaths.map((d) => `<path class="shelf-outer" d="${d}"/>`).join("")
+      + shelfPaths.map((d) => `<path class="shelf-inner" d="${d}"/>`).join("");
+
+    // Subtle elevation shadow under data regions
+    const regShadow = drawOrder.map((n) => `<path class="pv-sh" transform="translate(0,3)" d="${path(n)}"/>`).join("");
+
+    const sel = drawOrder.map((n) => {
+      const r = dm[n], st = r.state in LEVEL_COLOR ? r.state : "unknown";
+      const col = LEVEL_COLOR[st];
+      const isSel = n === this._sel;
+      const cls = `pv ${isSel ? "sel" : ""}`;
+      const d = path(n);
+      let out = `<path class="${cls}" data-p="${esc(n)}" d="${d}" style="--c:url(#lg-${st});--cs:${col}"/>`;
+      if (!isSel) out += `<path class="pv-rim" d="${d}"/>`;
       if (pxSize(n) < 8) {
         const c = centroid(g, n);
-        if (c) { const [cx, cy] = P(c); out += `<circle class="${cls} isl" data-p="${esc(n)}" cx="${cx}" cy="${cy}" r="6" style="--c:${col}"/>`; }
+        if (c) {
+          const [cx, cy] = P(c);
+          out += `<circle class="${cls} isl" data-p="${esc(n)}" cx="${cx}" cy="${cy}" r="${isSel ? 6.5 : 5.5}" style="--c:url(#lg-${st});--cs:${col}"/>`;
+        }
       }
       return out;
     }).join("");
-    // world: many countries, some tiny; place labels by importance and skip the ones that would overlap
+
+    // Pill / badge labels with exact collision avoidance in world view
     const placed = [];
-    const order = world
+    const lblOrder = world
       ? drawn.slice().sort((a, b) => (b === this._sel) - (a === this._sel) || (LEVEL_RANK[dm[b].state] - LEVEL_RANK[dm[a].state]) || (pxSize(b) - pxSize(a)))
-      : drawn;
-    const lbl = order.map((n) => {
+      : drawOrder;
+    const lbl = this._country === "SG" ? "" : lblOrder.map((n) => {
       const c = centroid(g, n);
       if (!c) return "";
-      const [cx, cy] = P(c), r = dm[n];
+      const [cx, cy] = P(c), r = dm[n], st = r.state in LEVEL_COLOR ? r.state : "unknown";
+      const col = LEVEL_COLOR[st];
       const big = n === this._sel;
       if (world && !big && pxSize(n) < 26) return "";
+      const valTxt = String(world ? fmtN(r.a.cases_last_4_weeks) : r.a.cases_last_4_weeks);
+      const showNm = big || W >= 520;
+      const nmRaw = showNm ? String(pn(n) || "") : "";
+      const valW = valTxt.length * (big ? 10.6 : 8.6);
+      const nmW = showNm ? nmRaw.length * (big ? 6.5 : 5.8) : 0;
+      const pw = Math.round((Math.max(valW, nmW) + (big ? 28 : 24)) * 10) / 10;
+      const ph = big ? (showNm ? 36 : 24) : (showNm ? 30 : 21);
       if (world) {
-        const w = Math.max(String(fmtN(r.a.cases_last_4_weeks)).length * 11, (W >= 520 ? pn(n).length * 6.2 : 0)) / 2 + 4;
-        const box = [+cx - w, +cy - 20, +cx + w, +cy + 16];
+        const hw = pw / 2 + 3, hh = ph / 2 + 3;
+        const box = [+cx - hw, +cy - hh, +cx + hw, +cy + hh];
         if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) return "";
         placed.push(box);
       }
-      if (this._country === "SG") return ""; // one region: the clusters are the map, the numbers are beside it
-      return `<g class="lb ${big ? "sel" : ""}" data-p="${esc(n)}" transform="translate(${cx},${cy})">
-        <text class="cn" y="-3">${esc(world ? fmtN(r.a.cases_last_4_weeks) : r.a.cases_last_4_weeks)}</text>${big || W >= 520 ? `<text class="nm" y="${big ? 14 : 11}">${esc(pn(n))}</text>` : ""}</g>`;
+      const rx = big ? 7 : 6;
+      const pxL = (-pw / 2).toFixed(1), pyT = (-ph / 2).toFixed(1);
+      const barH = (ph - 8).toFixed(1);
+      const valY = big ? (showNm ? -2 : 5.5) : (showNm ? -1.5 : 4.5);
+      const nmY = big ? 11.5 : 9.5;
+      const nmEl = showNm ? `<text class="nm" x="2.5" y="${nmY}">${esc(nmRaw)}</text>` : "";
+      return `<g class="lb ${big ? "sel" : ""}" data-p="${esc(n)}" transform="translate(${cx},${cy})" style="--c:${col}"><rect class="pill" x="${pxL}" y="${pyT}" width="${pw}" height="${ph}" rx="${rx}"/><rect class="pill-bar" x="${(+pxL + 4).toFixed(1)}" y="${(+pyT + 4).toFixed(1)}" width="2.5" height="${barH}" rx="1.25"/><text class="cn" x="2.5" y="${valY}">${esc(valTxt)}</text>${nmEl}</g>`;
     }).join("");
+
+    // Singapore dengue clusters
     let clu = "";
     if (this._country === "SG" && this._clu) {
       clu = this._clu.attributes.dengue_clusters.map((cl) => {
@@ -480,26 +531,58 @@ class MosquitoWatchCard extends HTMLElement {
         const big = rs[0].reduce((m, q) => [m[0] + q[0] / rs[0].length, m[1] + q[1] / rs[0].length], [0, 0]);
         const [cx, cy] = P(big);
         const cases = Math.round(Number(cl.cases) || 0);
-        return `<g class="clu"><path d="${d}"/><circle cx="${cx}" cy="${cy}" r="${Math.min(14, 4 + Math.sqrt(cases) * 1.6).toFixed(1)}"/><text x="${cx}" y="${(+cy + 3.5).toFixed(1)}">${cases}</text><title>${esc(cl.locality)} · ${cases}</title></g>`;
+        const rad = Math.min(14, 4.5 + Math.sqrt(cases) * 1.6);
+        return `<g class="clu"><path d="${d}"/><circle class="clu-halo" cx="${cx}" cy="${cy}" r="${(rad + 3.5).toFixed(1)}"/><circle class="clu-dot" cx="${cx}" cy="${cy}" r="${rad.toFixed(1)}"/><text x="${cx}" y="${(+cy + 3.2).toFixed(1)}">${cases}</text><title>${esc(cl.locality)} · ${cases}</title></g>`;
       }).join("");
     }
+
+    // Luxury gold home beacon pin
     let pin = "";
     const h = this._hass.config;
     if (h && h.longitude != null && h.longitude > x0 && h.longitude < x1 && h.latitude > y0 && h.latitude < y1) {
       const [px, py] = P([h.longitude, h.latitude]);
-      pin = `<g class="pin" transform="translate(${px},${py})"><circle class="pulse" r="7"/><circle r="5.5"/><circle class="dot" r="2.2"/></g>`;
+      pin = `<g class="pin" transform="translate(${px},${py})"><circle class="pulse" r="6"/><circle class="pulse p2" r="6"/><circle class="halo" r="10.2"/><circle class="body" r="5.6"/><circle class="dot" r="2"/><circle class="spec" cx="-1.7" cy="-1.7" r="1"/></g>`;
     }
+
+    // Subtle nautical graticule lines & gold frame ticks
+    let ticks = "";
+    const stepX = Math.max(40, Math.round(W / 6));
+    for (let x = stepX; x < W - 12; x += stepX) {
+      ticks += `<line class="grat" x1="${x}" y1="0" x2="${x}" y2="${H}"/><line class="tick" x1="${x}" y1="0" x2="${x}" y2="6"/><line class="tick" x1="${x}" y1="${H - 6}" x2="${x}" y2="${H}"/>`;
+    }
+    const stepY = Math.max(40, Math.round(H / 4));
+    for (let y = stepY; y < H - 12; y += stepY) {
+      ticks += `<line class="grat" x1="0" y1="${y}" x2="${W}" y2="${y}"/><line class="tick" x1="0" y1="${y}" x2="6" y2="${y}"/><line class="tick" x1="${W - 6}" y1="${y}" x2="${W}" y2="${y}"/>`;
+    }
+
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
       <defs>
-        <radialGradient id="sea" cx="35%" cy="55%" r="80%"><stop offset="0" stop-color="#0f2a3d"/><stop offset="1" stop-color="#081521"/></radialGradient>
-        <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="rgba(120,180,220,.05)" stroke-width="1"/></pattern>
-        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <radialGradient id="sea" cx="44%" cy="50%" r="76%"><stop offset="0%" stop-color="#112e45"/><stop offset="52%" stop-color="#0a1e30"/><stop offset="100%" stop-color="#040b14"/></radialGradient>
+        <radialGradient id="vignette" cx="50%" cy="50%" r="74%"><stop offset="56%" stop-color="#02060c" stop-opacity="0"/><stop offset="100%" stop-color="#010408" stop-opacity=".64"/></radialGradient>
+        <linearGradient id="ctxLand" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#28323d"/><stop offset="100%" stop-color="#181f27"/></linearGradient>
+        <pattern id="landTex" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,255,255,.045)" stroke-width="1"/></pattern>
+        <linearGradient id="lg-low" x1="0" y1="0" x2=".3" y2="1"><stop offset="0%" stop-color="#5ecbf8" stop-opacity=".56"/><stop offset="100%" stop-color="#1d6d96" stop-opacity=".44"/></linearGradient>
+        <linearGradient id="lg-normal" x1="0" y1="0" x2=".3" y2="1"><stop offset="0%" stop-color="#6fd073" stop-opacity=".56"/><stop offset="100%" stop-color="#236a35" stop-opacity=".44"/></linearGradient>
+        <linearGradient id="lg-elevated" x1="0" y1="0" x2=".3" y2="1"><stop offset="0%" stop-color="#ffc933" stop-opacity=".60"/><stop offset="100%" stop-color="#9e6400" stop-opacity=".46"/></linearGradient>
+        <linearGradient id="lg-high" x1="0" y1="0" x2=".3" y2="1"><stop offset="0%" stop-color="#f46562" stop-opacity=".60"/><stop offset="100%" stop-color="#8b2022" stop-opacity=".46"/></linearGradient>
+        <linearGradient id="lg-unknown" x1="0" y1="0" x2=".3" y2="1"><stop offset="0%" stop-color="#8aa3b0" stop-opacity=".46"/><stop offset="100%" stop-color="#3e515c" stop-opacity=".38"/></linearGradient>
+        <radialGradient id="goldPin" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#f5df8b"/><stop offset="55%" stop-color="#d4af37"/><stop offset="100%" stop-color="#9a7716"/></radialGradient>
+        <linearGradient id="cluGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff6b66" stop-opacity=".55"/><stop offset="100%" stop-color="#b71c1c" stop-opacity=".42"/></linearGradient>
+        <filter id="selGlow" x="-22%" y="-22%" width="144%" height="144%"><feGaussianBlur stdDeviation="3.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="pillShadow" x="-20%" y="-30%" width="140%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000" flood-opacity=".55"/></filter>
       </defs>
-      <rect width="${W}" height="${H}" fill="url(#sea)"/><rect width="${W}" height="${H}" fill="url(#grid)"/>
-      <g>${ctx}</g><g>${sel}</g><g>${clu}</g><g>${lbl}</g>${pin}
+      <rect width="${W}" height="${H}" fill="url(#sea)"/>
+      <g>${ticks}</g>
+      <g>${shelf}</g>
+      <g>${ctx}</g>
+      <g>${regShadow}${sel}</g>
+      <g>${clu}</g>
+      <g>${lbl}</g>
+      ${pin}
+      <rect width="${W}" height="${H}" fill="url(#vignette)" pointer-events="none"/>
+      <rect class="map-frame" x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="12"/>
     </svg>`;
   }
-
   _detail(r, T, pn, dn) {
     const a = r.a, col = LEVEL_COLOR[r.state];
     const exp = a.expected_last_4_weeks;
@@ -623,29 +706,309 @@ ha-card { overflow: hidden; background: linear-gradient(160deg, #15161a 0%, #101
 .tab span { opacity: .55; font-size: 11px; }
 .tab.on { border-color: var(--gold); background: rgba(212,175,55,.12); color: #fff; }
 .body { display: grid; grid-template-columns: 1fr; gap: 12px; }
-@container (min-width: 620px) { .body { grid-template-columns: 1.35fr 1fr; } .body .map { height: auto; min-height: clamp(var(--mh), 34cqw, 640px); } }
-.map { position: relative; height: var(--mh); border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.07); background: #081521; }
-.map svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.ctx { fill: #1d2024; stroke: #2c3036; stroke-width: 1; }
-.ctx.uf { fill: #191b1f; stroke: #3a3f46; stroke-width: 1.4; }
-.nodata { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; opacity: .55; }
+@container (min-width: 620px) {
+  .body { grid-template-columns: 1.35fr 1fr; }
+  .body .map { height: auto; min-height: clamp(var(--mh), 34cqw, 640px); }
+}
+
+.map {
+  position: relative;
+  height: var(--mh);
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, .20);
+  background: #040b14;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .05),
+    inset 0 0 36px rgba(0, 0, 0, .55),
+    0 12px 32px rgba(0, 0, 0, .38);
+}
+
+.map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.nodata {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  letter-spacing: .04em;
+  color: rgba(255, 255, 255, .52);
+}
+
+.grat {
+  stroke: #7db9e1;
+  stroke-opacity: .05;
+  stroke-width: .7;
+  stroke-dasharray: 2 5;
+  pointer-events: none;
+}
+
+.tick {
+  stroke: var(--gold, #d4af37);
+  stroke-opacity: .28;
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.map-frame {
+  fill: none;
+  stroke: var(--gold, #d4af37);
+  stroke-opacity: .18;
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.shelf-outer {
+  fill: none;
+  stroke: #246f99;
+  stroke-opacity: .13;
+  stroke-width: 14;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.shelf-inner {
+  fill: none;
+  stroke: #3ea3d4;
+  stroke-opacity: .16;
+  stroke-width: 5.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.ctx {
+  fill: url(#ctxLand);
+  stroke: #3b4856;
+  stroke-width: .9;
+  stroke-linejoin: round;
+}
+
+.ctx-tex {
+  fill: url(#landTex);
+  stroke: none;
+  pointer-events: none;
+}
+
+.ctx.uf {
+  fill: #151b22;
+  stroke: #2c3642;
+  stroke-width: 1.1;
+}
+
+.pv-sh {
+  fill: #010408;
+  fill-opacity: .5;
+  pointer-events: none;
+}
+
+.pv {
+  fill: var(--c);
+  fill-opacity: .9;
+  stroke: var(--cs, var(--c));
+  stroke-width: 1.35;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: fill-opacity .2s ease, stroke .2s ease, stroke-width .2s ease, filter .2s ease;
+}
+
+.pv-rim {
+  fill: none;
+  stroke: rgba(255, 255, 255, .14);
+  stroke-width: .6;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.pv:hover {
+  fill-opacity: 1;
+  stroke: rgba(255, 255, 255, .72);
+  stroke-width: 1.7;
+}
+
+.pv.sel {
+  fill-opacity: 1;
+  stroke: var(--gold, #d4af37);
+  stroke-width: 2.3;
+  filter: url(#selGlow);
+}
+
+.pv.isl {
+  stroke-width: 1.9;
+  fill-opacity: 1;
+}
+
+.pv.isl.sel {
+  stroke: var(--gold, #d4af37);
+  stroke-width: 2.4;
+}
+
+.lb {
+  cursor: pointer;
+  text-anchor: middle;
+  transition: transform .18s ease, opacity .18s ease;
+}
+
+.lb .pill {
+  fill: rgba(7, 13, 21, .86);
+  stroke: var(--c);
+  stroke-opacity: .62;
+  stroke-width: 1;
+  transition: fill .18s ease, stroke-opacity .18s ease;
+}
+
+.lb .pill-bar {
+  fill: var(--c);
+}
+
+.lb .cn {
+  font-size: 13.5px;
+  font-weight: 700;
+  fill: #f4f7fa;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+}
+
+.lb .nm {
+  font-size: 8.8px;
+  font-weight: 600;
+  fill: rgba(213, 224, 234, .88);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.lb:hover .pill {
+  fill: rgba(11, 19, 30, .95);
+  stroke-opacity: .95;
+}
+
+.lb.sel .pill {
+  fill: rgba(12, 16, 22, .94);
+  stroke: var(--gold, #d4af37);
+  stroke-opacity: .94;
+  stroke-width: 1.4;
+  filter: url(#pillShadow);
+}
+
+.lb.sel .pill-bar {
+  fill: var(--gold, #d4af37);
+}
+
+.lb.sel .cn {
+  font-size: 17px;
+  fill: var(--gold, #d4af37);
+}
+
+.lb.sel .nm {
+  font-size: 9.8px;
+  font-weight: 600;
+  fill: #ffffff;
+  letter-spacing: .06em;
+}
+
+.pin {
+  pointer-events: none;
+}
+
+.pin .halo {
+  fill: rgba(212, 175, 55, .16);
+  stroke: rgba(212, 175, 55, .48);
+  stroke-width: .9;
+}
+
+.pin .body {
+  fill: url(#goldPin);
+  stroke: #090d12;
+  stroke-width: 1.8;
+}
+
+.pin .dot {
+  fill: #090d12;
+  stroke: none;
+}
+
+.pin .spec {
+  fill: rgba(255, 250, 224, .8);
+  stroke: none;
+}
+
+.pin .pulse {
+  fill: none;
+  stroke: var(--gold, #d4af37);
+  stroke-width: 1.4;
+  animation: mwPulse 2.6s cubic-bezier(.16, 1, .3, 1) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pin .pulse.p2 {
+  animation-delay: 1.3s;
+}
+
+@keyframes mwPulse {
+  0% { transform: scale(.9); opacity: .82; }
+  100% { transform: scale(3.4); opacity: 0; }
+}
+
+.clu path {
+  fill: url(#cluGrad);
+  stroke: #ff6f6a;
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+}
+
+.clu .clu-halo {
+  fill: rgba(239, 83, 80, .18);
+  stroke: rgba(255, 111, 106, .45);
+  stroke-width: .8;
+}
+
+.clu .clu-dot {
+  fill: #d93f3b;
+  stroke: #0b0f14;
+  stroke-width: 1.3;
+}
+
+.clu text {
+  font-size: 9px;
+  font-weight: 700;
+  fill: #fff;
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.clus {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(239, 83, 80, .08);
+  border: 1px solid rgba(239, 83, 80, .3);
+  font-size: 12px;
+}
+
+.clus b { color: #ef5350; }
+.clus em { font-style: normal; opacity: .7; font-size: 11.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pv, .lb, .lb .pill { transition: none !important; }
+  .pin .pulse { animation: none !important; opacity: 0 !important; }
+}
 .cty { display: flex; gap: 6px; margin: 10px 0 0; flex-wrap: wrap; }
 .cty button { padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.1); background: transparent; color: #ccc; font: inherit; font-size: 12px; cursor: pointer; }
 .cty button.on { border-color: var(--gold); color: #fff; background: rgba(212,175,55,.1); }
 .pend { font-size: 11px; opacity: .6; font-style: italic; }
-.pv { fill: var(--c); fill-opacity: .28; stroke: var(--c); stroke-width: 1.6; stroke-linejoin: round; cursor: pointer; transition: fill-opacity .2s; }
-.pv:hover { fill-opacity: .42; }
-.pv.sel { fill-opacity: .45; stroke: var(--gold); stroke-width: 2.4; filter: url(#glow); }
-.lb { cursor: pointer; text-anchor: middle; paint-order: stroke; }
-.lb text { stroke: rgba(6,12,18,.85); stroke-width: 3px; stroke-linejoin: round; }
-.lb .cn { font-size: 19px; font-weight: 700; fill: #fff; }
-.lb .nm { font-size: 11px; fill: rgba(255,255,255,.75); letter-spacing: .04em; }
-.lb.sel .cn { font-size: 26px; fill: var(--gold); }
-.lb.sel .nm { font-size: 12.5px; fill: #fff; }
-.pin circle { fill: var(--gold); stroke: #111; stroke-width: 2; }
-.pin .dot { fill: #111; stroke: none; }
-.pin .pulse { fill: none; stroke: var(--gold); stroke-width: 2; animation: pulse 2.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes pulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
 .side { display: flex; flex-direction: column; gap: 10px; }
 .det { border-radius: 12px; padding: 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, #17181c), #141518 70%); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
 .dh { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -678,10 +1041,6 @@ ha-card { overflow: hidden; background: linear-gradient(160deg, #15161a 0%, #101
 .big em .ic { width: 15px; height: 15px; vertical-align: -3px; margin-right: 2px; }
 .est .ic { width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
 .cty .ic { width: 15px; height: 15px; vertical-align: -3px; }
-.pv.isl { stroke-width: 2; fill-opacity: .55; }
-.clu path { fill: rgba(239,83,80,.35); stroke: #ef5350; stroke-width: 1.2; }
-.clu circle { fill: #ef5350; stroke: #111; stroke-width: 1.2; }
-.clu text { font-size: 9.5px; font-weight: 700; fill: #fff; text-anchor: middle; pointer-events: none; }
 .est { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 6px; border: 1px dashed rgba(255,255,255,.4); opacity: .8; }
 .sea { margin-top: 8px; }
 .sh, .th { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; }
@@ -698,9 +1057,6 @@ ha-card { overflow: hidden; background: linear-gradient(160deg, #15161a 0%, #101
 .trip .now { margin-left: auto; display: flex; align-items: center; gap: 5px; opacity: .85; }
 .trip .now i { width: 8px; height: 8px; border-radius: 50%; }
 .trip svg { width: 100%; height: 40px; display: block; }
-.clus { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 10px; background: rgba(239,83,80,.08); border: 1px solid rgba(239,83,80,.3); font-size: 12px; }
-.clus b { color: #ef5350; }
-.clus em { font-style: normal; opacity: .7; font-size: 11.5px; }
 .ft { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 10.5px; opacity: .55; flex-wrap: wrap; }
 .lg { display: flex; gap: 10px; flex-wrap: wrap; }
 .lg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
