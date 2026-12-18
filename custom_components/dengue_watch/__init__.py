@@ -17,6 +17,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
 from .const import (
     CONF_COUNTRY,
@@ -41,7 +42,8 @@ CARD_URL = f"/{DOMAIN}/mosquito-watch-card.js"
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Serve the Mosquito Watch card, load it in every dashboard and serve the region outlines."""
     card = Path(__file__).parent / "frontend" / "mosquito-watch-card.js"
-    version = card.stat().st_mtime_ns if card.exists() else 0
+    # cache busting from the manifest version, so the event loop does no file system calls
+    version = (await async_get_integration(hass, DOMAIN)).version or "0"
     await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(card), True)])
     add_extra_js_url(hass, f"{CARD_URL}?v={version}")
     hass.http.register_view(OutlinesView())

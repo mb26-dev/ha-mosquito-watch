@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2 - unreleased
+
+- The card URL is versioned from the manifest instead of reading the card file on the event loop (thanks to frenck for the review).
+
 ## 0.5.1 - 2026-12-15
 
 - **World setup with country groups:** the first step offers *Near my home*, *United States & Puerto Rico*, North & Central America, Caribbean, South America, East & Southeast Asia, South Asia, Pacific, Africa and all 85 countries. *Near my home* and the United States are preselected, so the US is part of every new world entry; single countries can still be added or removed in the next step.
