@@ -4,7 +4,7 @@
  * thailand.json by Apisit Toompakdee (MIT), Malaysia, United States and Brazilian states from
  * Natural Earth (public domain), Brazilian municipalities from IBGE, the world map and Singapore
  * from Natural Earth admin 0, Singapore dengue clusters from NEA (data.gov.sg). */
-const MW_VERSION = "0.5.1";
+const MW_VERSION = "0.5.2";
 const MW_ICON = "/*__ICON__*/";
 const IC = /*__ICONS__*/{}; // small icons of the card (frontend_src/icons)
 const SEASON_ICON = { off_season: "season_off", in_season: "season_in", peak_season: "season_peak" };

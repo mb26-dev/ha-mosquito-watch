@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-hacs.svg" alt="HACS Custom"></a>
-  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-release.svg" alt="Release v0.5.1"></a>
+  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-release.svg" alt="Release v0.5.2"></a>
   <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-ha.svg" alt="Home Assistant 2024.8+">
   <a href="LICENSE"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-license.svg" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-kofi.svg" alt="Ko-fi"></a>
