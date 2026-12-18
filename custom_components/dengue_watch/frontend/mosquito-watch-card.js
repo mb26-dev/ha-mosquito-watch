@@ -487,31 +487,51 @@ class MosquitoWatchCard extends HTMLElement {
       return out;
     }).join("");
 
-    // Pill / badge labels with exact collision avoidance in world view
+    // Pill / badge labels with collision avoidance for ALL countries
     const placed = [];
-    const lblOrder = world
-      ? drawn.slice().sort((a, b) => (b === this._sel) - (a === this._sel) || (LEVEL_RANK[dm[b].state] - LEVEL_RANK[dm[a].state]) || (pxSize(b) - pxSize(a)))
-      : drawOrder;
-    const lbl = this._country === "SG" ? "" : lblOrder.map((n) => {
+    const collides = (box) => placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1]);
+    const boxFor = (cx, cy, pw, ph) => {
+      const hw = pw / 2 + 2.5, hh = ph / 2 + 2.5;
+      return [+cx - hw, +cy - hh, +cx + hw, +cy + hh];
+    };
+    const lblOrder = drawn.slice().sort((a, b) =>
+      (b === this._sel) - (a === this._sel)
+      || (LEVEL_RANK[dm[b].state] - LEVEL_RANK[dm[a].state])
+      || (pxSize(b) - pxSize(a))
+    );
+    const lblParts = this._country === "SG" ? [] : lblOrder.map((n) => {
       const c = centroid(g, n);
       if (!c) return "";
       const [cx, cy] = P(c), r = dm[n], st = r.state in LEVEL_COLOR ? r.state : "unknown";
       const col = LEVEL_COLOR[st];
       const big = n === this._sel;
       if (world && !big && pxSize(n) < 26) return "";
+
       const valTxt = String(world ? fmtN(r.a.cases_last_4_weeks) : r.a.cases_last_4_weeks);
-      const showNm = big || W >= 520;
-      const nmRaw = showNm ? String(pn(n) || "") : "";
+      const canNm = big || W >= 520;
+      const nmRaw = canNm ? String(pn(n) || "") : "";
       const valW = valTxt.length * (big ? 10.6 : 8.6);
-      const nmW = showNm ? nmRaw.length * (big ? 6.5 : 5.8) : 0;
-      const pw = Math.round((Math.max(valW, nmW) + (big ? 28 : 24)) * 10) / 10;
-      const ph = big ? (showNm ? 36 : 24) : (showNm ? 30 : 21);
-      if (world) {
-        const hw = pw / 2 + 3, hh = ph / 2 + 3;
-        const box = [+cx - hw, +cy - hh, +cx + hw, +cy + hh];
-        if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) return "";
-        placed.push(box);
+      const nmW = canNm ? nmRaw.length * (big ? 6.5 : 5.8) : 0;
+
+      const pwFull = Math.round((Math.max(valW, nmW) + (big ? 28 : 24)) * 10) / 10;
+      const phFull = big ? (canNm ? 36 : 24) : (canNm ? 30 : 21);
+      const pwCompact = Math.round((valW + (big ? 24 : 20)) * 10) / 10;
+      const phCompact = big ? 24 : 21;
+
+      let showNm = canNm, pw = pwFull, ph = phFull;
+      if (big) {
+        placed.push(boxFor(cx, cy, pw, ph));
+      } else if (canNm && !collides(boxFor(cx, cy, pwFull, phFull))) {
+        placed.push(boxFor(cx, cy, pwFull, phFull));
+      } else if (!collides(boxFor(cx, cy, pwCompact, phCompact))) {
+        showNm = false;
+        pw = pwCompact;
+        ph = phCompact;
+        placed.push(boxFor(cx, cy, pw, ph));
+      } else {
+        return "";
       }
+
       const rx = big ? 7 : 6;
       const pxL = (-pw / 2).toFixed(1), pyT = (-ph / 2).toFixed(1);
       const barH = (ph - 8).toFixed(1);
@@ -519,7 +539,8 @@ class MosquitoWatchCard extends HTMLElement {
       const nmY = big ? 11.5 : 9.5;
       const nmEl = showNm ? `<text class="nm" x="2.5" y="${nmY}">${esc(nmRaw)}</text>` : "";
       return `<g class="lb ${big ? "sel" : ""}" data-p="${esc(n)}" transform="translate(${cx},${cy})" style="--c:${col}"><rect class="pill" x="${pxL}" y="${pyT}" width="${pw}" height="${ph}" rx="${rx}"/><rect class="pill-bar" x="${(+pxL + 4).toFixed(1)}" y="${(+pyT + 4).toFixed(1)}" width="2.5" height="${barH}" rx="1.25"/><text class="cn" x="2.5" y="${valY}">${esc(valTxt)}</text>${nmEl}</g>`;
-    }).join("");
+    });
+    const lbl = lblParts.join("");
 
     // Singapore dengue clusters
     let clu = "";

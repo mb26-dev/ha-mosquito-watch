@@ -42,8 +42,9 @@ CARD_URL = f"/{DOMAIN}/mosquito-watch-card.js"
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Serve the Mosquito Watch card, load it in every dashboard and serve the region outlines."""
     card = Path(__file__).parent / "frontend" / "mosquito-watch-card.js"
-    # cache busting from the manifest version, so the event loop does no file system calls
-    version = (await async_get_integration(hass, DOMAIN)).version or "0"
+    # cache busting: manifest version plus file time, read in the executor (no file system calls on the event loop)
+    mtime = await hass.async_add_executor_job(lambda: card.stat().st_mtime_ns if card.exists() else 0)
+    version = f"{(await async_get_integration(hass, DOMAIN)).version or '0'}-{mtime}"
     await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(card), True)])
     add_extra_js_url(hass, f"{CARD_URL}?v={version}")
     hass.http.register_view(OutlinesView())

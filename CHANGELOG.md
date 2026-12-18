@@ -3,7 +3,7 @@
 ## 0.5.2 - unreleased
 
 - **New map look:** deeper ocean with coastline glow, land relief for neighbours without data, level fills with depth, the selected region lifted with a gold rim, label pills with the level colour, a new home pin and cluster markers. Animations respect reduced motion.
-- The card URL is versioned from the manifest instead of reading the card file on the event loop (thanks to frenck for the review).
+- The card URL version (manifest version plus file time) is read in the executor, so the event loop does no file system calls (thanks to frenck for the review).
 
 ## 0.5.1 - 2026-12-15
 
