@@ -5,6 +5,8 @@ Each parser turns one answer of a source into plain numbers:
 - InfoDengue (Brazil): weekly cases of one municipality and disease, MMWR weeks.
 - iDengue (Malaysia): today's dengue cases per state (one day per answer).
 - CDC ArboNET (United States): locally acquired dengue cases per jurisdiction so far this year.
+- CDC NNDSS weekly tables (United States, data.cdc.gov): West Nile virus disease per state,
+  cumulative cases of the year for every MMWR week.
 
 Sources without a published history are turned into weekly series from what the integration
 has observed itself: observations_to_weekly() for daily counts and cumulative_to_weekly() for
@@ -141,6 +143,42 @@ def parse_cdc(jurisdictions_csv: str, bites_csv: str | None = None,
             if cutoff:
                 break
     return year, cutoff, counts
+
+
+# ---------- CDC NNDSS weekly tables (data.cdc.gov) ----------
+
+def parse_nndss(text: str, names: dict[str, str]) -> dict[str, dict[int, dict[int, float]]]:
+    """NNDSS weekly rows (location1, year, week, m3) -> {jurisdiction code: {year: {week: new cases}}}.
+
+    m3 is the cumulative count of the year up to that MMWR week; the weekly cases are its growth.
+    A blank m3 means no case yet. names maps upper-case location names to jurisdiction codes;
+    New York City is reported apart from the rest of New York, both map to NY and are added up.
+    Older years spell the names in capitals, so the names are compared in upper case.
+    """
+    reader = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
+    if not reader.fieldnames or not {"location1", "year", "week", "m3"} <= set(reader.fieldnames):
+        raise SourceParseError("unexpected NNDSS table")
+    totals: dict[str, dict[int, dict[int, float]]] = {}  # code -> year -> week -> cumulative
+    for row in reader:
+        code = names.get((row.get("location1") or "").strip().upper())
+        year, week = (row.get("year") or "").strip(), (row.get("week") or "").strip()
+        if not code or not year.isdigit() or not week.isdigit():
+            continue
+        value = _num(str(row.get("m3") or "")) or 0.0
+        weeks = totals.setdefault(code, {}).setdefault(int(year), {})
+        weeks[int(week)] = weeks.get(int(week), 0.0) + value
+    series: dict[str, dict[int, dict[int, float]]] = {}
+    for code, years in totals.items():
+        for year, weeks in years.items():
+            running = 0.0
+            out = series.setdefault(code, {}).setdefault(year, {})
+            for week in sorted(weeks):
+                total = max(running, weeks[week])  # a late blank or a correction never counts as negative cases
+                out[week] = total - running
+                running = total
+    if not series:
+        raise SourceParseError("no state in the NNDSS table")
+    return series
 
 
 # ---------- Singapore (NEA) ----------

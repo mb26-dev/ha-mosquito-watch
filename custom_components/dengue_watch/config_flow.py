@@ -39,7 +39,7 @@ COUNTRY_LABELS = {
     "BR": "Brazil · InfoDengue · every municipality · dengue, chikungunya, Zika",
     "MY": "Malaysia · iDengue (MOH) · 15 states · dengue",
     "SG": "Singapore · NEA · weekly cases and dengue clusters · dengue",
-    "US": "United States & territories · CDC ArboNET · locally acquired dengue",
+    "US": "United States & territories · CDC · locally acquired dengue, West Nile virus",
     "XW": "World · Global Dengue Observatory · 85 countries, monthly · dengue · travel check",
 }
 # detailed sources first; Singapore before Malaysia, its neighbour within 40 km
@@ -54,7 +54,8 @@ def detect_country(hass: HomeAssistant) -> str:
     for country in DETAILED:
         if any(geo.distance(text, home) < 40 for text in geo.load_country(country).values()):
             return country
-    if any(geo.contains(text, home) for text in geo.load_country("XW").values()):
+    # the observatory countries only: "w:" outlines are grey background land without data
+    if any(geo.contains(text, home) for key, text in geo.load_country("XW").items() if not key.startswith("w:")):
         return "XW"
     best, best_km = None, 300.0
     for country in DETAILED:

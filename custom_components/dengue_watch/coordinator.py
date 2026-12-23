@@ -27,6 +27,7 @@ from .const import (
     PROVINCES,
     UPDATE_INTERVAL,
 )
+from .population import per_100k, population, risk_level
 from .providers import Provider, ProviderError, Region, provider_for
 from .sources import cumulative_to_weekly, observations_to_weekly
 from .surveillance import LEVELS, DengueStatus, evaluate, from_buddhist, is_dense, newest_week
@@ -97,6 +98,33 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
     def pairs(self) -> list[Key]:
         return [(r, d) for r in self.regions for d in self.diseases]
 
+    @property
+    def snapshot_pairs(self) -> list[Key]:
+        return [k for k in self.pairs if not self.provider.is_series(k[1])]
+
+    @property
+    def series_pairs(self) -> list[Key]:
+        return [k for k in self.pairs if self.provider.is_series(k[1])]
+
+    def population(self, region: str) -> int | None:
+        """Inhabitants of a region: bundled, or sent by the source (InfoDengue, Brazil)."""
+        for disease in self.diseases:
+            pop = (self._info.get((region, disease)) or {}).get("pop")
+            try:
+                if pop is not None and float(pop) > 0:
+                    return int(float(pop))
+            except (TypeError, ValueError):
+                pass
+        return population(self.country, region)
+
+    def risk(self, key: Key) -> tuple[float | None, str | None]:
+        """(cases per 100,000 in the window, fixed risk level) of a pair."""
+        status = self.data.get(key)
+        if status is None or status.level is None and not status.cases_window:
+            return None, None
+        rate = per_100k(status.cases_window, self.population(key[0]))
+        return rate, risk_level(rate)
+
     def region_name(self, region: str) -> str:
         info = self.region_info.get(region)
         return info.name if info else region
@@ -159,7 +187,8 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
             return
         to_weekly = cumulative_to_weekly if self.provider.snapshot_kind == "cumulative" else observations_to_weekly
         for key, obs in self._obs.items():
-            self._series[key] = to_weekly(obs, self.provider.scheme)
+            if not self.provider.is_series(key[1]):
+                self._series[key] = to_weekly(obs, self.provider.scheme)
 
     def world_status(self, iso3: str) -> WorldStatus | None:
         country = self.world.get(iso3)
@@ -180,7 +209,9 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
                     status.cases_year = max(status.cases_year, total["cases"])
             return
         if self.provider.snapshot:
-            self.data = {key: evaluate(s, today, scheme=scheme, observed=True) for key, s in self._series.items()}
+            # diseases offered as series (West Nile in the US) have a published history
+            self.data = {key: evaluate(s, today, scheme=scheme, observed=not self.provider.is_series(key[1]))
+                         for key, s in self._series.items()}
             if self.provider.snapshot_kind == "cumulative":
                 # the source reports the running year total: that is the year so far, even before
                 # the integration has seen two reports
@@ -239,7 +270,10 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
         if self.provider.monthly:
             await self._refresh_world(only_stale)
         elif self.provider.snapshot:
-            await self._refresh_snapshot(only_stale)
+            if self.snapshot_pairs:
+                await self._refresh_snapshot(only_stale)
+            if self.series_pairs:
+                await self._refresh_series(only_stale)
         else:
             await self._refresh_series(only_stale)
         self._check_health()
@@ -300,7 +334,7 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
         return self.provider.scheme.shift(year, week, -10)
 
     async def _refresh_series(self, only_stale: bool) -> None:
-        todo = [k for k in self.pairs if not only_stale or self._stale(k)]
+        todo = [k for k in self.series_pairs if not only_stale or self._stale(k)]
         for i, (region, disease) in enumerate(todo):
             if i:
                 await asyncio.sleep(self.provider.request_gap)
@@ -325,18 +359,18 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
             self._publish()
 
     async def _refresh_snapshot(self, only_stale: bool) -> None:
-        if only_stale and not any(self._stale(k) for k in self.pairs):
+        if only_stale and not any(self._stale(k) for k in self.snapshot_pairs):
             return
         try:
             snap = await self.provider.async_snapshot()
         except ProviderError as err:
-            for key in self.pairs:
+            for key in self.snapshot_pairs:
                 self.last_errors[key] = str(err)
             _LOGGER.warning("%s snapshot failed: %s", self.country, err)
             return
         now = dt_util.utcnow().isoformat()
         oldest = (dt_util.now().date() - timedelta(days=OBS_DAYS)).isoformat()
-        for key in self.pairs:
+        for key in self.snapshot_pairs:
             if key not in snap.values:
                 continue
             obs = self._obs.setdefault(key, {})
@@ -375,6 +409,7 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
                 continue
             region, disease = key
             rising = LEVELS.index(status.level) > LEVELS.index(old)
+            rate, risk = self.risk(key)
             payload = {
                 "country": self.country,
                 "region": region,
@@ -387,6 +422,8 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
                 "cases_last_4_weeks": int(status.cases_window),
                 "expected_last_4_weeks": status.expected_window,
                 "ratio": status.ratio,
+                "cases_per_100k": rate,
+                "risk_level": risk,
                 "period": "month" if self.provider.monthly else "4_weeks",
                 "entity_id": f"sensor.{disease}_{self.slug(region)}_level",
             }
@@ -403,7 +440,7 @@ class DengueCoordinator(DataUpdateCoordinator[dict[Key, DengueStatus]]):
             region, disease = key
             item: dict[str, Any] = {"region": region, "disease": disease, "fetched": self._fetched.get(key),
                                     "level": self._levels.get(key), "info": self._info.get(key)}
-            if self.provider.snapshot:
+            if not self.provider.is_series(disease):
                 item["obs"] = self._obs.get(key, {})
             else:
                 item["series"] = {str(y): {str(w): v for w, v in weeks.items()} for y, weeks in self._series[key].items()}

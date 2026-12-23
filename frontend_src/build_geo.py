@@ -1,11 +1,14 @@
 """Build custom_components/dengue_watch/geo/<country>.json from Natural Earth and the Thai outlines.
 
 Usage: python frontend_src/build_geo.py /path/to/ne_10m_admin_1_states_provinces.geojson \
-           /path/to/ne_10m_admin_0_countries.geojson
+           /path/to/ne_10m_admin_0_countries.geojson /path/to/ne_50m_admin_0_countries.geojson
+       python frontend_src/build_geo.py background /path/to/ne_50m_admin_0_countries.geojson
+           (only the grey background countries of XW.json)
 
 Natural Earth admin 1 and admin 0 (10m) are public domain: https://www.naturalearthdata.com
-XW.json holds the countries of the Global Dengue Observatory (ISO 3166-1 alpha-3), SG.json
-the outline of Singapore.
+XW.json holds the countries of the Global Dengue Observatory (ISO 3166-1 alpha-3) and, under
+"w:<ADM0_A3>", every other country of Natural Earth admin 0 (50m, strongly simplified) as grey
+background land without data. SG.json holds the outline of Singapore.
 Thailand keeps the outlines of thailand.json by Apisit Toompakdee (MIT), as before.
 """
 import importlib.util
@@ -73,13 +76,41 @@ def world(admin0_path: str) -> dict[str, str]:
     return out
 
 
+def background(admin0_50m_path: str, observatory: set[str]) -> dict[str, str]:
+    """Every other country as plain background land ("w:<ADM0_A3>"), strongly simplified.
+
+    Antarctica is left out (it would stretch every world view); the French overseas regions
+    of the observatory are cut out of France.
+    """
+    feats = json.load(open(admin0_50m_path, encoding="utf-8"))["features"]
+    out = {}
+    for f in feats:
+        a3 = f["properties"]["ADM0_A3"]
+        if a3 in observatory or a3 == "ATA":
+            continue
+        rings = geo.rings_of(f["geometry"])
+        if a3 == "FRA":
+            rings = [r for r in rings if not any(all(x0 <= x <= x1 and y0 <= y <= y1 for x, y in r)
+                                                 for x0, y0, x1, y1 in FRENCH_OVERSEAS.values())]
+        if not rings:
+            continue
+        bx0, by0, bx1, by1 = _bbox(rings)
+        size = max(bx1 - bx0, by1 - by0)
+        tol = min(0.15, max(0.02, size * 0.006))
+        min_area = min((size * 0.03) ** 2, 0.5)
+        enc = geo.encode(geo.simplify(rings, tol, min_area))
+        if enc:
+            out[f"w:{a3}"] = enc
+    return out
+
+
 def singapore(admin0_path: str) -> dict[str, str]:
     feats = json.load(open(admin0_path, encoding="utf-8"))["features"]
     sgp = next(f for f in feats if f["properties"]["ADM0_A3"] == "SGP")
     return {"singapore": geo.encode(geo.simplify(geo.rings_of(sgp["geometry"]), 0.0015, 0.00002))}
 
 
-def build(ne_path: str, admin0_path: str) -> None:
+def build(ne_path: str, admin0_path: str, admin0_50m_path: str) -> None:
     feats = json.load(open(ne_path, encoding="utf-8"))["features"]
     by_iso: dict[str, list] = {}
     by_a2: dict[str, list] = {}
@@ -104,6 +135,7 @@ def build(ne_path: str, admin0_path: str) -> None:
     thai = json.loads((ROOT / "frontend_src/provinces_geo.json").read_text(encoding="utf-8"))
     out["TH"] = thai
     out["XW"] = world(admin0_path)
+    out["XW"].update(background(admin0_50m_path, set(out["XW"])))
     out["SG"] = singapore(admin0_path)
     OUT.mkdir(exist_ok=True)
     for country, regions in out.items():
@@ -112,5 +144,17 @@ def build(ne_path: str, admin0_path: str) -> None:
         print(country, len(regions), "regions", len(text), "bytes")
 
 
+def build_background(admin0_50m_path: str) -> None:
+    path = OUT / "XW.json"
+    xw = {k: v for k, v in json.loads(path.read_text(encoding="utf-8")).items() if not k.startswith("w:")}
+    xw.update(background(admin0_50m_path, set(xw)))
+    text = json.dumps(xw, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    path.write_text(text, encoding="utf-8")
+    print("XW", len(xw), "outlines", len(text), "bytes")
+
+
 if __name__ == "__main__":
-    build(sys.argv[1], sys.argv[2])
+    if sys.argv[1] == "background":
+        build_background(sys.argv[2])
+    else:
+        build(sys.argv[1], sys.argv[2], sys.argv[3])

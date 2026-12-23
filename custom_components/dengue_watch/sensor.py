@@ -87,12 +87,16 @@ def _level_attrs(d: DengueStatus, c: DengueCoordinator, key: Key) -> dict[str, A
     if c.area:
         attrs["area"] = c.area
     info = c.info(key)
+    rate, risk = c.risk(key)  # cases per 100,000 in the window against a fixed scale
     attrs.update({
         "disease": disease,
         "disease_name": p.diseases[disease],
         "cases_last_4_weeks": int(d.cases_window),
         "expected_last_4_weeks": d.expected_window,
         "ratio": d.ratio,
+        "population": c.population(region),
+        "cases_per_100k": rate,
+        "risk_level": risk,
         "trend": d.trend,
         "cases_this_year": int(d.cases_year),
         "cases_same_period_last_year": int(d.cases_year_last) if d.cases_year_last is not None else None,

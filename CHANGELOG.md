@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 - 2026-12-23
+
+- **Risk per 100,000 inhabitants:** the map is now coloured by cases per 100,000 inhabitants in 4 weeks (a month in the world view) on one fixed scale - low below 1, moderate 1 to 8, high 8 to 25, very high from 25 (derived from the Brazilian Ministry of Health's yearly incidence thresholds). Big and small regions now compare fairly. The previous view stays one click away: **Risk / vs. usual** in the card, or the card option `color_by: usual`.
+- New attributes `population`, `cases_per_100k` and `risk_level` on every level sensor and in the `dengue_watch_level_changed` event. The level sensors themselves are unchanged, so automations keep working.
+- Population figures bundled with sources (World Bank 2024, INSEE 2022, U.S. Census Bureau Vintage 2025, DOPA Thailand 2024, DOSM Malaysia 2023); Brazil uses the IBGE population sent by InfoDengue.
+- **Sparklines:** every row of the ranking shows the last 12 weeks (months) as a small chart, coloured by the trend.
+- **The rest of the world as grey land:** every other country of Natural Earth is drawn as plain background - Canada is back next to the United States, Alaska is no longer an island. Also around the maps of Thailand, Malaysia, Singapore, Brazil and the US states.
+- **West Nile virus in the United States:** weekly cases per state from the CDC NNDSS weekly tables (data.cdc.gov), with a median of the years since 2022. Existing US entries: *Configure* → tick West Nile virus.
+- Italian and French translations for the setup, the entities and the card.
+- Tests: NNDSS parser, risk scale, population coverage and a setup of every source with mocked answers.
+
 ## 0.5.2 - 2026-12-18
 
 Mosquito Watch is now in the HACS default store: search for it in HACS, no custom repository needed.

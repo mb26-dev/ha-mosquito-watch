@@ -1,0 +1,257 @@
+"location1","year","week","m3"
+"Louisiana","2025","1",
+"Louisiana","2025","2",
+"Louisiana","2025","3",
+"Louisiana","2025","4",
+"Louisiana","2025","5","1.0"
+"Louisiana","2025","6","1.0"
+"Louisiana","2025","7","1.0"
+"Louisiana","2025","8","2.0"
+"Louisiana","2025","9","2.0"
+"Louisiana","2025","10","2.0"
+"Louisiana","2025","11","2.0"
+"Louisiana","2025","12","2.0"
+"Louisiana","2025","13","2.0"
+"Louisiana","2025","14","2.0"
+"Louisiana","2025","15","2.0"
+"Louisiana","2025","16","2.0"
+"Louisiana","2025","17","2.0"
+"Louisiana","2025","18","2.0"
+"Louisiana","2025","19","2.0"
+"Louisiana","2025","20","2.0"
+"Louisiana","2025","21","2.0"
+"Louisiana","2025","22","2.0"
+"Louisiana","2025","23","2.0"
+"Louisiana","2025","24","2.0"
+"Louisiana","2025","25","2.0"
+"Louisiana","2025","26","2.0"
+"Louisiana","2025","27","4.0"
+"Louisiana","2025","28","7.0"
+"Louisiana","2025","29","9.0"
+"Louisiana","2025","30","9.0"
+"Louisiana","2025","31","10.0"
+"Louisiana","2025","32","13.0"
+"Louisiana","2025","33","19.0"
+"Louisiana","2025","34","24.0"
+"Louisiana","2025","35","28.0"
+"Louisiana","2025","36","29.0"
+"Louisiana","2025","37","35.0"
+"Louisiana","2025","38","39.0"
+"Louisiana","2025","39","43.0"
+"Louisiana","2025","40","43.0"
+"Louisiana","2025","41","49.0"
+"Louisiana","2025","42","54.0"
+"Louisiana","2025","43","57.0"
+"Louisiana","2025","44","57.0"
+"Louisiana","2025","45","60.0"
+"Louisiana","2025","46","64.0"
+"Louisiana","2025","47","64.0"
+"Louisiana","2025","48","66.0"
+"Louisiana","2025","49","66.0"
+"Louisiana","2025","50","68.0"
+"Louisiana","2025","51","68.0"
+"Louisiana","2025","52","70.0"
+"Louisiana","2025","53","70.0"
+"Louisiana","2026","1",
+"Louisiana","2026","2",
+"Louisiana","2026","3",
+"Louisiana","2026","4",
+"Louisiana","2026","5",
+"Louisiana","2026","6",
+"Louisiana","2026","7",
+"Louisiana","2026","8",
+"Louisiana","2026","9",
+"Louisiana","2026","10",
+"Louisiana","2026","11",
+"Louisiana","2026","12",
+"Louisiana","2026","13",
+"Louisiana","2026","14",
+"Louisiana","2026","15",
+"Louisiana","2026","16",
+"Louisiana","2026","17",
+"Louisiana","2026","18",
+"Louisiana","2026","19",
+"Louisiana","2026","20",
+"Louisiana","2026","21",
+"Louisiana","2026","22",
+"Louisiana","2026","23",
+"Louisiana","2026","24",
+"Louisiana","2026","25",
+"Louisiana","2026","26",
+"Louisiana","2026","27",
+"Louisiana","2026","28","2.0"
+"Louisiana","2026","29","2.0"
+"Louisiana","2026","30","3.0"
+"Louisiana","2026","31","3.0"
+"Louisiana","2026","32","5.0"
+"Louisiana","2026","33","8.0"
+"Louisiana","2026","34","9.0"
+"Louisiana","2026","35","9.0"
+"Louisiana","2026","36","9.0"
+"Louisiana","2026","37","18.0"
+"Louisiana","2026","38","21.0"
+"Louisiana","2026","39","24.0"
+"Louisiana","2026","40","27.0"
+"Louisiana","2026","41","27.0"
+"Louisiana","2026","42","30.0"
+"Louisiana","2026","43","34.0"
+"Louisiana","2026","44","36.0"
+"Louisiana","2026","45","40.0"
+"Louisiana","2026","46","45.0"
+"Louisiana","2026","47","47.0"
+"Louisiana","2026","48","47.0"
+"Louisiana","2026","49","47.0"
+"LOUISIANA","2024","1",
+"LOUISIANA","2024","2",
+"LOUISIANA","2024","3",
+"LOUISIANA","2024","4",
+"LOUISIANA","2024","5",
+"LOUISIANA","2024","6",
+"LOUISIANA","2024","7",
+"LOUISIANA","2024","8",
+"LOUISIANA","2024","9",
+"LOUISIANA","2024","10",
+"LOUISIANA","2024","11",
+"LOUISIANA","2024","12",
+"LOUISIANA","2024","13",
+"LOUISIANA","2024","14",
+"LOUISIANA","2024","15",
+"LOUISIANA","2024","16",
+"LOUISIANA","2024","17",
+"LOUISIANA","2024","18",
+"LOUISIANA","2024","19",
+"LOUISIANA","2024","20",
+"LOUISIANA","2024","21",
+"LOUISIANA","2024","22",
+"LOUISIANA","2024","23",
+"LOUISIANA","2024","24",
+"LOUISIANA","2024","25",
+"LOUISIANA","2024","26",
+"LOUISIANA","2024","27",
+"LOUISIANA","2024","28",
+"LOUISIANA","2024","29",
+"LOUISIANA","2024","30","8"
+"LOUISIANA","2024","31","10"
+"LOUISIANA","2024","32","18"
+"LOUISIANA","2024","33","19"
+"LOUISIANA","2024","34","21"
+"LOUISIANA","2024","35","24"
+"LOUISIANA","2024","36","24"
+"LOUISIANA","2024","37","27"
+"LOUISIANA","2024","38","27"
+"LOUISIANA","2024","39","31"
+"LOUISIANA","2024","40","31"
+"LOUISIANA","2024","41","31"
+"LOUISIANA","2024","42","34"
+"LOUISIANA","2024","43","34"
+"LOUISIANA","2024","44","34"
+"LOUISIANA","2024","45","37"
+"LOUISIANA","2024","46","41"
+"LOUISIANA","2024","47","45"
+"LOUISIANA","2024","48","48"
+"LOUISIANA","2024","49","49"
+"LOUISIANA","2024","50","50"
+"LOUISIANA","2024","51","51"
+"LOUISIANA","2024","52","52"
+"New York","2025","1",
+"New York","2025","2",
+"New York","2025","3",
+"New York","2025","4",
+"New York","2025","5",
+"New York","2025","6",
+"New York","2025","7",
+"New York","2025","8",
+"New York","2025","9",
+"New York","2025","10",
+"New York","2025","11",
+"New York","2025","12",
+"New York","2025","13",
+"New York","2025","14",
+"New York","2025","15",
+"New York","2025","16",
+"New York","2025","17",
+"New York","2025","18",
+"New York","2025","19",
+"New York","2025","20",
+"New York","2025","21",
+"New York","2025","22",
+"New York","2025","23",
+"New York","2025","24",
+"New York","2025","25",
+"New York","2025","26",
+"New York","2025","27",
+"New York","2025","28",
+"New York","2025","29","2.0"
+"New York","2025","30","2.0"
+"New York","2025","31","2.0"
+"New York","2025","32","2.0"
+"New York","2025","33","3.0"
+"New York","2025","34","5.0"
+"New York","2025","35","5.0"
+"New York","2025","36","8.0"
+"New York","2025","37","16.0"
+"New York","2025","38","23.0"
+"New York","2025","39","27.0"
+"New York","2025","40","30.0"
+"New York","2025","41","33.0"
+"New York","2025","42","34.0"
+"New York","2025","43","34.0"
+"New York","2025","44","38.0"
+"New York","2025","45","39.0"
+"New York","2025","46","39.0"
+"New York","2025","47","40.0"
+"New York","2025","48","40.0"
+"New York","2025","49","41.0"
+"New York","2025","50","41.0"
+"New York","2025","51","41.0"
+"New York","2025","52","41.0"
+"New York","2025","53","41.0"
+"New York","2026","1",
+"New York","2026","2",
+"New York","2026","3",
+"New York","2026","4",
+"New York","2026","5",
+"New York","2026","6",
+"New York","2026","7",
+"New York","2026","8",
+"New York","2026","9",
+"New York","2026","10",
+"New York","2026","11",
+"New York","2026","12",
+"New York","2026","13",
+"New York","2026","14",
+"New York","2026","15",
+"New York","2026","16",
+"New York","2026","17",
+"New York","2026","18",
+"New York","2026","19",
+"New York","2026","20",
+"New York","2026","21",
+"New York","2026","22",
+"New York","2026","23",
+"New York","2026","24",
+"New York","2026","25",
+"New York","2026","26",
+"New York","2026","27",
+"New York","2026","28",
+"New York","2026","29",
+"New York","2026","30",
+"New York","2026","31",
+"New York","2026","32",
+"New York","2026","33",
+"New York","2026","34","3.0"
+"New York","2026","35","3.0"
+"New York","2026","36","3.0"
+"New York","2026","37","9.0"
+"New York","2026","38","15.0"
+"New York","2026","39","20.0"
+"New York","2026","40","25.0"
+"New York","2026","41","26.0"
+"New York","2026","42","29.0"
+"New York","2026","43","29.0"
+"New York","2026","44","29.0"
+"New York","2026","45","29.0"
+"New York","2026","46","30.0"
+"New York","2026","47","30.0"
+"New York","2026","48","30.0"
+"New York","2026","49","30.0"

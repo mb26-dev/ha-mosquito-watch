@@ -7,7 +7,8 @@ counted and how to fetch the numbers. Three kinds exist:
   for one region and disease at a time. Singapore shows only its last weeks, so the
   integration keeps adding them to its own history (merge_series, observed).
 - snapshot providers (Malaysia, United States) publish only today's numbers; one request
-  returns every region, and the integration builds the weekly history itself.
+  returns every region, and the integration builds the weekly history itself. A snapshot
+  provider can still offer some diseases as series (series_diseases: West Nile in the US).
 - the world provider (Global Dengue Observatory) publishes monthly cases of every country
   with the average season as baseline; one file covers all countries (monthly).
 """
@@ -26,7 +27,15 @@ import aiohttp
 from . import geo
 from .api import DengueApi, DengueApiError
 from .const import PROVINCES, REQUEST_TIMEOUT, USER_AGENT
-from .sources import SourceParseError, parse_cdc, parse_idengue, parse_infodengue, parse_nea_weekly, parse_sg_clusters
+from .sources import (
+    SourceParseError,
+    parse_cdc,
+    parse_idengue,
+    parse_infodengue,
+    parse_nea_weekly,
+    parse_nndss,
+    parse_sg_clusters,
+)
 from .surveillance import CALENDAR, MMWR, WeekScheme, from_buddhist
 from .world import ISO3, CountryMonths, WorldParseError, parse_gdo
 
@@ -70,6 +79,17 @@ async def _outlines(country: str) -> dict[str, str]:
     return await asyncio.get_running_loop().run_in_executor(None, geo.load_country, country)
 
 
+async def _world_land(exclude: set[str]) -> dict[str, str]:
+    """Every country of the world map as grey background land ("w:<ISO3>"), without the given ones."""
+    world = await _outlines("XW")
+    out = {}
+    for key, text in world.items():
+        a3 = key[2:] if key.startswith("w:") else key
+        if a3 not in exclude:
+            out[f"w:{a3}"] = text
+    return out
+
+
 async def _bundled_regions(country: str, names: dict[str, tuple[str, str | None]]) -> dict[str, Region]:
     outlines = await _outlines(country)
     regions = {}
@@ -92,6 +112,8 @@ class Provider:
     snapshot = False  # True: one request returns all regions for today
     snapshot_kind = "daily"
     monthly = False  # True: monthly numbers of every country in one file (world)
+    series_diseases: frozenset[str] = frozenset()  # snapshot provider: diseases fetched as weekly series
+    world_exclude: set[str] = set()  # world countries left out of the grey land around the map
     merge_series = False  # True: each answer holds only the last weeks; add them to the history
     observed = False  # True: the history is what the integration has seen (missing week = unknown)
     request_gap = 2.0
@@ -110,11 +132,16 @@ class Provider:
     async def async_snapshot(self) -> Snapshot:
         raise NotImplementedError
 
+    def is_series(self, disease: str) -> bool:
+        """True when this disease comes as a weekly series (not as today's snapshot)."""
+        return not self.snapshot or disease in self.series_diseases
+
     async def async_outlines(self, regions: list[str]) -> dict[str, Any]:
-        """Outlines for the card: the chosen regions and everything around them."""
+        """Outlines for the card: the chosen regions, everything around them and the grey world land."""
         outlines = await _outlines(self.country)
-        return {"regions": {r: outlines[r] for r in regions if r in outlines},
-                "context": {r: t for r, t in outlines.items() if r not in regions}}
+        context = await _world_land(self.world_exclude) if self.world_exclude else {}
+        context.update({r: t for r, t in outlines.items() if r not in regions})
+        return {"regions": {r: outlines[r] for r in regions if r in outlines}, "context": context}
 
     def slug(self, region: str, name: str) -> str:
         from homeassistant.util import slugify  # noqa: PLC0415 - keeps this module importable without HA
@@ -135,6 +162,7 @@ class ThailandProvider(Provider):
     diseases = {"dengue": "Dengue", "malaria": "Malaria", "chikungunya": "Chikungunya", "zika": "Zika"}
     scheme = CALENDAR
     region_word = "province"
+    world_exclude = {"THA"}
 
     def __init__(self, session: aiohttp.ClientSession, area: str | None = None) -> None:
         super().__init__(session, area)
@@ -196,6 +224,7 @@ class BrazilProvider(Provider):
     diseases = {"dengue": "Dengue", "chikungunya": "Chikungunya", "zika": "Zika"}
     scheme = MMWR
     region_word = "municipality"
+    world_exclude = {"BRA"}
 
     def __init__(self, session: aiohttp.ClientSession, area: str | None = None) -> None:
         super().__init__(session, area)
@@ -254,7 +283,8 @@ class BrazilProvider(Provider):
         except ProviderError:
             mesh = {}
         states = await _outlines("BR")
-        context = {f"uf:{k}": v for k, v in states.items()}
+        context = await _world_land(self.world_exclude)
+        context.update({f"uf:{k}": v for k, v in states.items()})
         context.update({k: v for k, v in mesh.items() if k not in regions})
         return {"regions": {r: mesh[r] for r in regions if r in mesh}, "context": context}
 
@@ -287,6 +317,7 @@ class MalaysiaProvider(Provider):
     snapshot = True
     snapshot_kind = "daily"
     region_word = "state"
+    world_exclude = {"MYS"}
 
     async def async_regions(self) -> dict[str, Region]:
         return await _bundled_regions("MY", {rid: (name, None) for rid, (name, _) in MALAYSIA_STATES.items()})
@@ -326,22 +357,63 @@ US_JURISDICTIONS: dict[str, str] = {
     "MP": "Northern Mariana Islands",
 }
 CDC = "https://www.cdc.gov/wcms/vizdata/live/ncezid_dvbd/DEN/"
+# NNDSS weekly tables on data.cdc.gov (Socrata dataset "NNDSS Weekly Data"): one row per
+# jurisdiction, disease and MMWR week; m3 is the cumulative count of the year
+NNDSS = "https://data.cdc.gov/resource/x9gk-5huc.csv"
+NNDSS_LABEL = "Arboviral diseases, West Nile virus disease"
+NNDSS_TTL = 3600  # one download serves every state of a round
+# the NNDSS rows by name: New York City is reported apart from the rest of the state
+NNDSS_NAMES = {name.upper(): code for code, name in US_JURISDICTIONS.items()} | {
+    "NEW YORK CITY": "NY", "COMMONWEALTH OF NORTHERN MARIANA ISLANDS": "MP", "VIRGIN ISLANDS": "VI",
+    "U.S. VIRGIN ISLANDS": "VI",
+}
+
+
+def nndss_url(first_year: int) -> str:
+    where = f"label='{NNDSS_LABEL}' AND location1 IS NOT NULL AND year>='{first_year}'"
+    return (f"{NNDSS}?$select={quote('location1,year,week,m3')}&$where={quote(where)}"
+            f"&$order={quote('location1,year,week')}&$limit=50000")
 
 
 class UnitedStatesProvider(Provider):
     country = "US"
     title = "United States"
-    source_name = "CDC ArboNET · locally acquired dengue"
+    source_name = "CDC ArboNET · locally acquired dengue · NNDSS West Nile"
     manufacturer = "Centers for Disease Control and Prevention (CDC)"
-    model = "ArboNET dengue, locally acquired"
-    attribution = ("Data: CDC ArboNET, locally acquired dengue cases by jurisdiction of residence (provisional). "
+    model = "ArboNET dengue, locally acquired; NNDSS West Nile virus disease"
+    attribution = ("Data: CDC ArboNET, locally acquired dengue cases by jurisdiction of residence (provisional); "
+                   "CDC NNDSS weekly tables, West Nile virus disease (data.cdc.gov, provisional). "
                    "Unofficial integration, not affiliated with the CDC.")
     source_url = "https://www.cdc.gov/dengue/data-research/facts-stats/current-data.html"
-    diseases = {"dengue": "Dengue"}
+    diseases = {"dengue": "Dengue", "west_nile": "West Nile virus"}
+    series_diseases = frozenset({"west_nile"})
     scheme = MMWR
     snapshot = True
     snapshot_kind = "cumulative"
     region_word = "state"
+    world_exclude = {"USA", "PRI", "VIR", "GUM", "ASM", "MNP"}
+
+    def __init__(self, session: aiohttp.ClientSession, area: str | None = None) -> None:
+        super().__init__(session, area)
+        self._nndss: dict[str, Series] | None = None
+        self._nndss_at = 0.0
+
+    async def async_series(self, region: str, disease: str, since: tuple[int, int] | None = None) -> tuple[Series, dict]:
+        """West Nile virus disease of one state; one download of every state serves the whole round."""
+        loop = asyncio.get_running_loop()
+        if self._nndss is None or loop.time() - self._nndss_at > NNDSS_TTL:
+            from homeassistant.util import dt as dt_util  # noqa: PLC0415
+
+            text = await _get(self.session, nndss_url(dt_util.now().year - 5), "text/csv")
+            try:  # a few hundred kB of CSV: parse it off the event loop
+                self._nndss = await loop.run_in_executor(None, parse_nndss, text, NNDSS_NAMES)
+            except SourceParseError as err:
+                raise ProviderError(f"unexpected NNDSS table: {err}") from err
+            self._nndss_at = loop.time()
+        series = self._nndss.get(region)
+        if series is None:
+            raise ProviderError(f"{region} not in the NNDSS table")
+        return series, {}
 
     async def async_regions(self) -> dict[str, Region]:
         return await _bundled_regions("US", {code: (name, None) for code, name in US_JURISDICTIONS.items()})
@@ -438,7 +510,8 @@ class SingaporeProvider(Provider):
     async def async_outlines(self, regions: list[str]) -> dict[str, Any]:
         outlines = await _outlines("SG")
         malaysia = await _outlines("MY")  # Johor across the strait, in state detail
-        context = {f"my:{k}": malaysia[k] for k in ("johor",) if k in malaysia}
+        context = await _world_land({"SGP", "MYS"})
+        context.update({f"my:{k}": malaysia[k] for k in ("johor",) if k in malaysia})
         return {"regions": {r: outlines[r] for r in regions if r in outlines}, "context": context}
 
     def slug(self, region: str, name: str) -> str:

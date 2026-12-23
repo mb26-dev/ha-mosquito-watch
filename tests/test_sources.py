@@ -140,9 +140,15 @@ def test_geo_roundtrip():
 
 def test_bundled_outlines():
     for country, count in (("TH", 77), ("MY", 15), ("US", 56), ("BR", 27), ("XW", 85), ("SG", 1)):
-        regions = geo.load_country(country)
+        regions = {k: v for k, v in geo.load_country(country).items() if not k.startswith("w:")}
         assert len(regions) == count, (country, len(regions))
         assert all(geo.centroid(t) for t in regions.values())
+    # every other country as grey background land (Canada next to the United States), not too heavy
+    xw = geo.load_country("XW")
+    background = [k for k in xw if k.startswith("w:")]
+    assert "w:CAN" in background and "w:RUS" in background and "w:USA" not in background
+    assert len(background) > 150 and all(geo.centroid(xw[k]) for k in background)
+    assert (PKG / "geo/XW.json").stat().st_size < 250_000
 
 
 
@@ -224,6 +230,52 @@ def test_gdo_bad_file():
     except wd.WorldParseError:
         return
     raise AssertionError("no error")
+
+
+pop = load("population")
+NNDSS_NAMES = {"LOUISIANA": "LA", "NEW YORK": "NY", "NEW YORK CITY": "NY"}
+
+
+def test_nndss_west_nile():
+    text = (FIX / "nndss_west_nile_2026-12-16.csv").read_text()
+    series = src.parse_nndss(text, NNDSS_NAMES)
+    la = series["LA"]
+    # cumulative 70 in 2025, 47 by week 49 of 2026, 52 in 2024 (capitals in older years)
+    assert sum(la[2025].values()) == 70 and sum(la[2026].values()) == 47 and sum(la[2024].values()) == 52
+    assert la[2026][37] == 9 and la[2026][36] == 0 and la[2025][53] == 0
+    assert all(v >= 0 for y in la.values() for v in y.values())
+    assert sum(series["NY"][2025].values()) == 41
+    st = sv.evaluate(la, date(2026, 12, 16), scheme=sv.MMWR)
+    assert st.last_week == (2026, 49) and st.baseline_years == [2024, 2025]
+
+
+def test_nndss_bad_table():
+    try:
+        src.parse_nndss("a,b\n1,2\n", NNDSS_NAMES)
+    except src.SourceParseError:
+        return
+    raise AssertionError("no error")
+
+
+def test_risk_scale():
+    assert pop.risk_level(None) is None
+    assert pop.risk_level(0.99) == "low" and pop.risk_level(1) == "moderate"
+    assert pop.risk_level(7.9) == "moderate" and pop.risk_level(8) == "high"
+    assert pop.risk_level(24.99) == "high" and pop.risk_level(25) == "very_high"
+    assert pop.per_100k(25, 0) is None and pop.per_100k(10, 1_000_000) == 1.0
+
+
+def test_population_covers_regions():
+    import ast
+    import re
+    text = (PKG / "providers.py").read_text()
+    us = ast.literal_eval(re.search(r"US_JURISDICTIONS: dict\[str, str\] = (\{.*?\n\})", text, re.S).group(1))
+    assert set(pop.POPULATION["US"]) == set(us)
+    const = load("const")
+    assert set(pop.POPULATION["TH"]) == set(const.PROVINCES)
+    assert set(wd.ISO3) - set(pop.POPULATION["XW"]) == {"COK", "WLF"}
+    assert 60e6 < sum(pop.POPULATION["TH"].values()) < 70e6
+
 
 if __name__ == "__main__":
     fails = 0

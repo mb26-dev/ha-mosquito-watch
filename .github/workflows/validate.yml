@@ -49,7 +49,7 @@ jobs:
       - run: python tests/test_version.py
 
   flow:
-    name: Config flow tests
+    name: Config flow and setup tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -57,4 +57,4 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install pytest-homeassistant-custom-component
-      - run: pytest tests/test_config_flow.py
+      - run: pytest tests/test_config_flow.py tests/test_setup.py

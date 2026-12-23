@@ -1,0 +1,158 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mosquito Watch",
+        "description": "Cas hebdomadaires de maladies transmises par les moustiques par région, issus de la surveillance sanitaire nationale, comparés aux années précédentes. Choisissez le pays de votre source. Intégration non officielle, sans lien avec les autorités sanitaires. *Monde* couvre 85 pays avec des chiffres mensuels et ajoute une vérification de voyage.",
+        "data": {
+          "country": "Pays et source"
+        }
+      },
+      "state": {
+        "title": "Brésil : État",
+        "description": "InfoDengue publie toutes les communes. Choisissez d'abord l'État ; l'étape suivante liste ses communes, celles autour de votre domicile étant présélectionnées.",
+        "data": {
+          "area": "État"
+        }
+      },
+      "regions": {
+        "title": "Mosquito Watch {country}",
+        "description": "Source : {source}.\n\nLes régions autour de votre domicile sont présélectionnées ; modifiez-les à tout moment via *Configurer*. Chaque région et maladie correspond à une requête toutes les 6 heures.",
+        "data": {
+          "regions": "Régions",
+          "diseases": "Maladies"
+        }
+      },
+      "groups": {
+        "title": "Monde : pays",
+        "description": "Choisissez des groupes de pays ; l'étape suivante liste les 85 pays avec ceux-ci présélectionnés, pour pouvoir encore en ajouter ou en retirer.",
+        "data": {
+          "groups": "Groupes de pays"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "La source de données est injoignable. Réessayez plus tard.",
+      "no_region": "Choisissez au moins une région.",
+      "no_disease": "Choisissez au moins une maladie."
+    },
+    "abort": {
+      "already_configured": "Ces régions sont déjà configurées.",
+      "cannot_connect": "La source de données est injoignable. Réessayez plus tard."
+    }
+  },
+  "options": {
+    "step": {
+      "groups": {
+        "title": "Monde : ajouter des pays",
+        "description": "Vos pays actuels restent sélectionnés. Choisissez des groupes pour ajouter leurs pays ; l'étape suivante liste les 85 pays, pour pouvoir encore en ajouter ou en retirer. Laissez vide pour garder la sélection.",
+        "data": {
+          "groups": "Groupes de pays"
+        }
+      },
+      "init": {
+        "title": "Paramètres",
+        "description": "Source : {source}.\n\nL'alerte régionale s'active quand une maladie atteint le niveau d'alerte. Pour la prévision locale de reproduction, choisissez un capteur de pluie (quantité en mm ou intensité en mm/h) et, si vous le souhaitez, la température et l'humidité extérieures ; leurs 14 derniers jours sont lus dans l'historique.",
+        "data": {
+          "regions": "Régions",
+          "diseases": "Maladies",
+          "alert_level": "Alerte à partir du niveau",
+          "rain_entity": "Capteur de pluie (prévision de reproduction)",
+          "temperature_entity": "Température extérieure",
+          "humidity_entity": "Humidité extérieure"
+        }
+      }
+    },
+    "error": {
+      "no_region": "Choisissez au moins une région.",
+      "no_disease": "Choisissez au moins une maladie."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "level": {
+        "name": "Niveau {disease}",
+        "state": {
+          "low": "Sous la normale",
+          "normal": "Normal",
+          "elevated": "Élevé",
+          "high": "Haut"
+        }
+      },
+      "cases_4_weeks": {
+        "name": "Cas {disease} 4 dernières semaines"
+      },
+      "cases_year": {
+        "name": "Cas {disease} cette année"
+      },
+      "breeding_outlook": {
+        "name": "Prévision de reproduction",
+        "state": {
+          "low": "Faible",
+          "moderate": "Modérée",
+          "high": "Forte"
+        }
+      },
+      "breeding_score": {
+        "name": "Indice de reproduction"
+      },
+      "cases_month": {
+        "name": "Cas {disease} dernier mois"
+      },
+      "clusters": {
+        "name": "Foyers de dengue"
+      },
+      "trip": {
+        "name": "Vérification de saison",
+        "state": {
+          "off_season": "Hors saison",
+          "in_season": "En saison",
+          "peak_season": "Pic de saison"
+        }
+      }
+    },
+    "binary_sensor": {
+      "alert": {
+        "name": "Alerte"
+      }
+    },
+    "select": {
+      "trip_destination": {
+        "name": "Destination"
+      }
+    },
+    "date": {
+      "trip_date": {
+        "name": "Date"
+      }
+    }
+  },
+  "selector": {
+    "alert_level": {
+      "options": {
+        "elevated": "Élevé",
+        "high": "Haut"
+      }
+    },
+    "groups": {
+      "options": {
+        "near_home": "Près de chez moi",
+        "united_states": "États-Unis et Porto Rico",
+        "north_central_america": "Amérique du Nord et centrale",
+        "caribbean": "Caraïbes",
+        "south_america": "Amérique du Sud",
+        "east_southeast_asia": "Asie de l'Est et du Sud-Est",
+        "south_asia": "Asie du Sud",
+        "pacific": "Pacifique",
+        "africa": "Afrique",
+        "all": "Les 85 pays"
+      }
+    }
+  },
+  "issues": {
+    "source_down": {
+      "title": "Source Mosquito Watch injoignable",
+      "description": "**{source}** ne répond plus pour **{entry}** depuis le {since}. Les capteurs gardent les dernières valeurs connues jusqu'à son retour.\n\nDernière erreur : `{error}`"
+    }
+  }
+}
