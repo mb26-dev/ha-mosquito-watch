@@ -17,19 +17,23 @@
 
 ## 📸 Screenshots
 
-<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-world.png" alt="Mosquito Watch card, world view: dengue per country in Southeast Asia with season and travel check" width="820"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-usa.png" alt="Mosquito Watch card, world view: the Americas coloured by cases per 100,000, Canada as grey land next to the United States, ranking with sparklines" width="820"></p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-usa.png" alt="Mosquito Watch card, world view: dengue in the United States including Hawaii and Alaska" width="820"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-west-nile.png" alt="Mosquito Watch card, United States: West Nile virus per state with risk per 100,000 and sparklines" width="820"></p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card.png" alt="Mosquito Watch card, Thailand: provinces around Krabi" width="820"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-world.png" alt="Mosquito Watch card, world view: dengue per country in South and Southeast Asia with season and travel check" width="820"></p>
 
-| Singapore: weekly cases and dengue clusters | Brazil: municipalities of Rio de Janeiro |
+<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card.png" alt="Mosquito Watch card, Thailand: provinces around Krabi with the neighbouring countries as grey land" width="820"></p>
+
+| Singapore: weekly cases and dengue clusters | Phone: West Nile in the United States |
 |---|---|
-| <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-singapore.png" alt="Mosquito Watch card, Singapore with active dengue clusters" width="400"> | <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-brazil.png" alt="Mosquito Watch card, Brazil: municipalities of Rio de Janeiro" width="400"> |
+| <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-singapore.png" alt="Mosquito Watch card, Singapore with active dengue clusters" width="400"> | <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-phone.png" alt="Mosquito Watch card on a phone, 390 px wide" width="300"> |
+
+<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-brazil.png" alt="Mosquito Watch card, Brazil: municipalities of Rio de Janeiro (version 0.5)" width="600"><br><sub>Brazil: municipalities of Rio de Janeiro (screenshot of version 0.5)</sub></p>
 
 ---
 
-Mosquito apps and weather cards can tell you when conditions favour mosquitoes. They cannot tell you whether a virus is actually going around. National health authorities count every reported case, and several of them publish the numbers per region. This integration reads them for the regions you pick and answers one question per disease: **are there more cases than usual for this time of year?**
+Mosquito apps and weather cards can tell you when conditions favour mosquitoes. They cannot tell you whether a virus is actually going around. National health authorities count every reported case, and several of them publish the numbers per region. This integration reads them for the regions you pick and answers two questions per disease: **how many cases are there for the number of people living there**, and **are there more cases than usual for this time of year?**
 
 > [!NOTE]
 > Unofficial integration, not affiliated with or endorsed by any of the health authorities or projects below. It reads their public data; if a source changes its format, the integration may need an update. The numbers are reported cases and can be revised for several weeks; they are not medical advice.
