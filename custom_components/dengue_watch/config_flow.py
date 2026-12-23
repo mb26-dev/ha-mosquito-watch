@@ -140,7 +140,14 @@ async def _probe(provider: Provider, region: str) -> bool:
         if provider.monthly:
             return bool((await provider.async_world())[1])
         if provider.snapshot:
-            return bool((await provider.async_snapshot()).values)
+            try:
+                return bool((await provider.async_snapshot()).values)
+            except ProviderError:
+                if not provider.series_diseases:
+                    raise
+                # the other source of the country (NNDSS West Nile in the US) is enough to set it up
+                disease = sorted(provider.series_diseases)[0]
+                return bool((await provider.async_series(region, disease))[0])
         since = None
         if provider.country == "BR":
             year, week = provider.scheme.epi_week(dt_util.now().date())
