@@ -552,6 +552,7 @@ class RelayProvider(Provider):
     """A series provider whose weekly numbers come from one relay file for all regions."""
 
     relay_file = ""
+    request_gap = 0.1  # every region comes from the one cached file, no request per region
 
     def __init__(self, session: aiohttp.ClientSession, area: str | None = None) -> None:
         super().__init__(session, area)

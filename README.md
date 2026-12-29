@@ -19,6 +19,8 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-usa.png" alt="Mosquito Watch card, world view: the Americas coloured by cases per 100,000, Canada as grey land next to the United States, ranking with sparklines" width="820"></p>
 
+<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-mexico.png" alt="Mosquito Watch card, Mexico: confirmed dengue cases per state with risk per 100,000 and sparklines, from the Secretaría de Salud's open data via the relay" width="820"></p>
+
 <p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-west-nile.png" alt="Mosquito Watch card, United States: West Nile virus per state with risk per 100,000 and sparklines" width="820"></p>
 
 <p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-world.png" alt="Mosquito Watch card, world view: dengue per country in South and Southeast Asia with season and travel check" width="820"></p>
@@ -28,6 +30,8 @@
 | Singapore: weekly cases and dengue clusters | Phone: West Nile in the United States |
 |---|---|
 | <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-singapore.png" alt="Mosquito Watch card, Singapore with active dengue clusters" width="400"> | <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-phone.png" alt="Mosquito Watch card on a phone, 390 px wide" width="300"> |
+| **Phone: Mexico, Sonora selected** | |
+| <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-mexico-phone.png" alt="Mosquito Watch card on a phone, Mexico with Sonora selected" width="300"> | |
 
 <p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/docs/images/card-brazil.png" alt="Mosquito Watch card, Brazil: municipalities of Rio de Janeiro (version 0.5)" width="600"><br><sub>Brazil: municipalities of Rio de Janeiro (screenshot of version 0.5)</sub></p>
 
