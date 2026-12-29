@@ -275,6 +275,10 @@ def test_population_covers_regions():
     assert set(pop.POPULATION["TH"]) == set(const.PROVINCES)
     assert set(wd.ISO3) - set(pop.POPULATION["XW"]) == {"COK", "WLF"}
     assert 60e6 < sum(pop.POPULATION["TH"].values()) < 70e6
+    mx = ast.literal_eval(re.search(r"MEXICO_STATES: dict\[str, str\] = (\{.*?\n\})", text, re.S).group(1))
+    assert set(pop.POPULATION["MX"]) == set(mx) and len(mx) == 32
+    assert sum(pop.POPULATION["MX"].values()) == 126014024  # INEGI census 2020, national total
+    assert set(geo.load_country("MX")) == set(mx)
 
 
 if __name__ == "__main__":

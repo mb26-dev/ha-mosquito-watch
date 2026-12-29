@@ -46,6 +46,7 @@ jobs:
       - run: python tests/test_surveillance.py
       - run: python tests/test_breeding.py
       - run: python tests/test_sources.py
+      - run: python tests/test_relay.py
       - run: python tests/test_version.py
 
   flow:

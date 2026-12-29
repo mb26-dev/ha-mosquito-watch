@@ -28,7 +28,7 @@ from .const import (
     NEARBY_KM_BY_COUNTRY,
 )
 from .coordinator import entry_area, entry_country, entry_diseases, entry_regions
-from .providers import BRAZIL_STATES, PROVIDERS, Provider, ProviderError, Region, provider_for
+from .providers import BRAZIL_STATES, PROVIDERS, Provider, ProviderError, Region, RelayProvider, provider_for
 from .world import ISO3, WORLD_GROUPS
 
 CONF_GROUPS = "groups"
@@ -40,10 +40,11 @@ COUNTRY_LABELS = {
     "MY": "Malaysia · iDengue (MOH) · 15 states · dengue",
     "SG": "Singapore · NEA · weekly cases and dengue clusters · dengue",
     "US": "United States & territories · CDC · locally acquired dengue, West Nile virus",
+    "MX": "Mexico · Secretaría de Salud open data (via relay) · 32 states · dengue",
     "XW": "World · Global Dengue Observatory · 85 countries, monthly · dengue · travel check",
 }
 # detailed sources first; Singapore before Malaysia, its neighbour within 40 km
-DETAILED = ["SG", "TH", "MY", "BR", "US"]
+DETAILED = ["SG", "TH", "MY", "BR", "US", "MX"]
 
 
 def detect_country(hass: HomeAssistant) -> str:
@@ -139,6 +140,9 @@ async def _probe(provider: Provider, region: str) -> bool:
     try:
         if provider.monthly:
             return bool((await provider.async_world())[1])
+        if isinstance(provider, RelayProvider):
+            # an old relay file still sets the entry up; the repair issue tells when it stays old
+            return bool(await provider.async_relay("dengue", check_fresh=False))
         if provider.snapshot:
             try:
                 return bool((await provider.async_snapshot()).values)
@@ -184,7 +188,7 @@ class MosquitoWatchConfigFlow(ConfigFlow, domain=DOMAIN):
             if self._country == "XW":
                 return await self.async_step_groups()
             return await self.async_step_regions()
-        options = [selector.SelectOptionDict(value=c, label=COUNTRY_LABELS[c]) for c in ["TH", "BR", "MY", "SG", "US", "XW"]]
+        options = [selector.SelectOptionDict(value=c, label=COUNTRY_LABELS[c]) for c in ["TH", "BR", "MY", "SG", "US", "MX", "XW"]]
         default = await self.hass.async_add_executor_job(detect_country, self.hass)
         schema = vol.Schema({vol.Required(CONF_COUNTRY, default=default): selector.SelectSelector(
             selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.LIST))})

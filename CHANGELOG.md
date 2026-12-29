@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 - 2026-12-29
+
+- **Mexico:** confirmed dengue cases for all 32 states from the Secretaría de Salud's open data (*Datos Abiertos Dengue*, Dirección General de Epidemiología), weekly by MMWR week of symptom onset since 2021, with the median of the years before and risk per 100,000 (INEGI census 2020). Setup preselects the states around your home.
+- **Relay:** a GitHub Actions workflow in this repository reads sources that are too big for every Home Assistant once a day and writes one small JSON file per country into the branch `relay-data`; the integration only downloads that file. If the relay has not read its source for more than 30 hours, the entry keeps its last numbers, and the existing repair issue appears after three more days.
+- Card: Mexico as a country tab with the state map.
+- Taiwan, Bangladesh and Sri Lanka were checked again and are not added yet: Taiwan CDC's open data server did not answer in our tests from outside Taiwan, the Bangladesh DGHS dashboard refuses requests from abroad, and Sri Lanka publishes its district figures only as images.
+- Tests: relay parser with real rows of the Mexican file, a setup of the Mexican entry and the repair issue after a relay outage.
+
 ## 0.6.0 - 2026-12-23
 
 - **Risk per 100,000 inhabitants:** the map is now coloured by cases per 100,000 inhabitants in 4 weeks (a month in the world view) on one fixed scale - low below 1, moderate 1 to 8, high 8 to 25, very high from 25 (derived from the Brazilian Ministry of Health's yearly incidence thresholds). Big and small regions now compare fairly. The previous view stays one click away: **Risk / vs. usual** in the card, or the card option `color_by: usual`.

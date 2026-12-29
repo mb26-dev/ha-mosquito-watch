@@ -4,6 +4,8 @@ Usage: python frontend_src/build_geo.py /path/to/ne_10m_admin_1_states_provinces
            /path/to/ne_10m_admin_0_countries.geojson /path/to/ne_50m_admin_0_countries.geojson
        python frontend_src/build_geo.py background /path/to/ne_50m_admin_0_countries.geojson
            (only the grey background countries of XW.json)
+       python frontend_src/build_geo.py mexico /path/to/ne_10m_admin_1_states_provinces.geojson
+           (only MX.json: the 32 Mexican states under their INEGI codes 01 - 32)
 
 Natural Earth admin 1 and admin 0 (10m) are public domain: https://www.naturalearthdata.com
 XW.json holds the countries of the Global Dengue Observatory (ISO 3166-1 alpha-3) and, under
@@ -28,6 +30,15 @@ MALAYSIA = {
     "negeri_sembilan": ["MY-05"], "pahang": ["MY-06"], "pulau_pinang": ["MY-07"], "perak": ["MY-08"],
     "perlis": ["MY-09"], "selangor": ["MY-10"], "terengganu": ["MY-11"], "sabah": ["MY-12"],
     "sarawak": ["MY-13"], "kuala_lumpur": ["MY-14", "MY-16"], "labuan": ["MY-15"],
+}
+# INEGI state code (as in the Datos Abiertos files) -> Natural Earth iso_3166_2
+MEXICO = {
+    "01": "MX-AGU", "02": "MX-BCN", "03": "MX-BCS", "04": "MX-CAM", "05": "MX-COA", "06": "MX-COL",
+    "07": "MX-CHP", "08": "MX-CHH", "09": "MX-DIF", "10": "MX-DUR", "11": "MX-GUA", "12": "MX-GRO",
+    "13": "MX-HID", "14": "MX-JAL", "15": "MX-MEX", "16": "MX-MIC", "17": "MX-MOR", "18": "MX-NAY",
+    "19": "MX-NLE", "20": "MX-OAX", "21": "MX-PUE", "22": "MX-QUE", "23": "MX-ROO", "24": "MX-SLP",
+    "25": "MX-SIN", "26": "MX-SON", "27": "MX-TAB", "28": "MX-TAM", "29": "MX-TLA", "30": "MX-VER",
+    "31": "MX-YUC", "32": "MX-ZAC",
 }
 US_TERRITORIES = {"PR": "PR", "VI": "VI", "GU": "GU", "AS": "AS", "MP": "MP"}
 # French overseas regions are part of the France feature in admin 0: cut them out by box
@@ -137,11 +148,26 @@ def build(ne_path: str, admin0_path: str, admin0_50m_path: str) -> None:
     out["XW"] = world(admin0_path)
     out["XW"].update(background(admin0_50m_path, set(out["XW"])))
     out["SG"] = singapore(admin0_path)
+    out["MX"] = mexico(ne_path)
     OUT.mkdir(exist_ok=True)
     for country, regions in out.items():
         text = json.dumps(regions, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
         (OUT / f"{country}.json").write_text(text, encoding="utf-8")
         print(country, len(regions), "regions", len(text), "bytes")
+
+
+def mexico(ne_path: str) -> dict[str, str]:
+    feats = json.load(open(ne_path, encoding="utf-8"))["features"]
+    by_iso = {f["properties"].get("iso_3166_2"): f for f in feats}
+    return {code: geo.encode(geo.simplify(geo.rings_of(by_iso[iso]["geometry"]), 0.012, 0.004))
+            for code, iso in MEXICO.items()}
+
+
+def build_mexico(ne_path: str) -> None:
+    regions = mexico(ne_path)
+    text = json.dumps(regions, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    (OUT / "MX.json").write_text(text, encoding="utf-8")
+    print("MX", len(regions), "regions", len(text), "bytes")
 
 
 def build_background(admin0_50m_path: str) -> None:
@@ -156,5 +182,7 @@ def build_background(admin0_50m_path: str) -> None:
 if __name__ == "__main__":
     if sys.argv[1] == "background":
         build_background(sys.argv[2])
+    elif sys.argv[1] == "mexico":
+        build_mexico(sys.argv[2])
     else:
         build(sys.argv[1], sys.argv[2], sys.argv[3])

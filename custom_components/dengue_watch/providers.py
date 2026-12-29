@@ -9,6 +9,9 @@ counted and how to fetch the numbers. Three kinds exist:
 - snapshot providers (Malaysia, United States) publish only today's numbers; one request
   returns every region, and the integration builds the weekly history itself. A snapshot
   provider can still offer some diseases as series (series_diseases: West Nile in the US).
+- relay providers (Mexico) are series providers whose numbers come from one small JSON file per
+  country, written once a day by the relay (relay/mosquito_relay.py, GitHub Actions) from sources
+  that are too big or too awkward to read in Home Assistant.
 - the world provider (Global Dengue Observatory) publishes monthly cases of every country
   with the average season as baseline; one file covers all countries (monthly).
 """
@@ -19,6 +22,7 @@ import asyncio
 import json
 import logging
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 from urllib.parse import quote
 
@@ -518,6 +522,103 @@ class SingaporeProvider(Provider):
         return "singapore"
 
 
+# ---------- Relay (sources Home Assistant cannot read well on its own) ----------
+
+# written once a day by the workflow .github/workflows/relay.yml into the branch "relay-data"
+RELAY = "https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/relay-data/"
+RELAY_TTL = 3600  # one download serves every region of a round
+RELAY_STALE = timedelta(hours=30)  # the relay reads its sources once a day
+
+
+def parse_relay(text: str, disease: str) -> tuple[dict, dict[str, Series]]:
+    """Relay JSON -> (meta, {region: {year: {week: cases}}}); runs in an executor."""
+    try:
+        doc = json.loads(text)
+    except ValueError as err:
+        raise SourceParseError(f"relay file is not JSON: {err}") from err
+    if not isinstance(doc, dict) or doc.get("schema") != 1 or not isinstance(doc.get("diseases"), dict):
+        raise SourceParseError("unexpected relay file")
+    out: dict[str, Series] = {}
+    for region, years in (doc["diseases"].get(disease) or {}).items():
+        series: Series = {}
+        for year, weeks in years.items():
+            series[int(year)] = {w + 1: float(n) for w, n in enumerate(weeks) if isinstance(n, (int, float))}
+        out[str(region)] = series
+    meta = {k: doc.get(k) for k in ("generated", "source_ok", "data_as_of", "error")}
+    return meta, out
+
+
+class RelayProvider(Provider):
+    """A series provider whose weekly numbers come from one relay file for all regions."""
+
+    relay_file = ""
+
+    def __init__(self, session: aiohttp.ClientSession, area: str | None = None) -> None:
+        super().__init__(session, area)
+        self._relay: dict[str, dict[str, Series]] = {}
+        self._relay_meta: dict = {}
+        self._relay_at = 0.0
+
+    async def async_relay(self, disease: str, check_fresh: bool = True) -> dict[str, Series]:
+        loop = asyncio.get_running_loop()
+        if disease not in self._relay or loop.time() - self._relay_at > RELAY_TTL:
+            text = await _get(self.session, RELAY + self.relay_file, "application/json")
+            try:
+                meta, series = await loop.run_in_executor(None, parse_relay, text, disease)
+            except SourceParseError as err:
+                raise ProviderError(str(err)) from err
+            self._relay[disease], self._relay_meta, self._relay_at = series, meta, loop.time()
+        if check_fresh:
+            from homeassistant.util import dt as dt_util  # noqa: PLC0415
+
+            ok = dt_util.parse_datetime(self._relay_meta.get("source_ok") or "")
+            if ok is None or dt_util.utcnow() - ok > RELAY_STALE:
+                why = self._relay_meta.get("error") or "relay not updated"
+                raise ProviderError(f"relay has not read the source since {ok.isoformat() if ok else 'ever'}: {why}")
+        return self._relay[disease]
+
+    async def async_series(self, region: str, disease: str, since: tuple[int, int] | None = None) -> tuple[Series, dict]:
+        series = (await self.async_relay(disease)).get(region)
+        if not series:
+            raise ProviderError(f"{region} not in the relay file")
+        return series, {"data_as_of": self._relay_meta.get("data_as_of")}
+
+
+# ---------- Mexico ----------
+
+MEXICO_STATES: dict[str, str] = {  # INEGI state codes
+    "01": "Aguascalientes", "02": "Baja California", "03": "Baja California Sur", "04": "Campeche",
+    "05": "Coahuila", "06": "Colima", "07": "Chiapas", "08": "Chihuahua", "09": "Ciudad de México",
+    "10": "Durango", "11": "Guanajuato", "12": "Guerrero", "13": "Hidalgo", "14": "Jalisco",
+    "15": "Estado de México", "16": "Michoacán", "17": "Morelos", "18": "Nayarit", "19": "Nuevo León",
+    "20": "Oaxaca", "21": "Puebla", "22": "Querétaro", "23": "Quintana Roo", "24": "San Luis Potosí",
+    "25": "Sinaloa", "26": "Sonora", "27": "Tabasco", "28": "Tamaulipas", "29": "Tlaxcala", "30": "Veracruz",
+    "31": "Yucatán", "32": "Zacatecas",
+}
+
+
+class MexicoProvider(RelayProvider):
+    """Confirmed dengue cases per state from the Secretaría de Salud's open data, via the relay."""
+
+    country = "MX"
+    title = "Mexico"
+    source_name = "Secretaría de Salud (DGE) · Datos Abiertos Dengue · via relay"
+    manufacturer = "Secretaría de Salud, Dirección General de Epidemiología (Mexico)"
+    model = "Datos Abiertos Dengue, confirmed cases"
+    attribution = ("Data: Secretaría de Salud, Dirección General de Epidemiología, Datos Abiertos Dengue "
+                   "(confirmed cases by state of residence and week of symptom onset), aggregated daily by the "
+                   "Mosquito Watch relay. Unofficial integration, not affiliated with the Secretaría de Salud.")
+    source_url = "https://www.gob.mx/salud/documentos/datos-abiertos-bases-historicas-de-enfermedades-transmitidas-por-vector"
+    diseases = {"dengue": "Dengue"}
+    scheme = MMWR  # SINAVE epidemiological weeks run Sunday to Saturday, week 1 as in MMWR
+    region_word = "state"
+    world_exclude = {"MEX"}
+    relay_file = "mx.json"
+
+    async def async_regions(self) -> dict[str, Region]:
+        return await _bundled_regions("MX", {code: (name, None) for code, name in MEXICO_STATES.items()})
+
+
 # ---------- World (Global Dengue Observatory) ----------
 
 GDO_URL = "https://globaldengueobservatory.org/pages/www/global_dengue_data.csv"
@@ -572,6 +673,7 @@ PROVIDERS: dict[str, type[Provider]] = {
     "MY": MalaysiaProvider,
     "SG": SingaporeProvider,
     "US": UnitedStatesProvider,
+    "MX": MexicoProvider,
     "XW": WorldProvider,
 }
 COUNTRY_NAMES = {code: cls.title for code, cls in PROVIDERS.items()}

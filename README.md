@@ -4,12 +4,12 @@
 
 <p align="center">
   <b>Are mosquito-borne diseases unusually high around you right now?</b><br>
-  Weekly cases of dengue, West Nile virus, malaria, chikungunya and Zika from national disease surveillance, per region - as risk per 100,000 inhabitants and against the years before - with a map card for Home Assistant. In detail for Thailand, Brazil, Malaysia, Singapore and the United States including Puerto Rico, and monthly for 85 countries worldwide with a travel check.
+  Weekly cases of dengue, West Nile virus, malaria, chikungunya and Zika from national disease surveillance, per region - as risk per 100,000 inhabitants and against the years before - with a map card for Home Assistant. In detail for Thailand, Brazil, Malaysia, Singapore, Mexico and the United States including Puerto Rico, and monthly for 85 countries worldwide with a travel check.
 </p>
 
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-hacs.svg" alt="HACS Default"></a>
-  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-release.svg" alt="Release v0.6.0"></a>
+  <a href="https://github.com/mb26-dev/ha-mosquito-watch/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-release.svg" alt="Release v0.7.0"></a>
   <img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-ha.svg" alt="Home Assistant 2024.8+">
   <a href="LICENSE"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-license.svg" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://raw.githubusercontent.com/mb26-dev/ha-mosquito-watch/main/.github/badge-kofi.svg" alt="Ko-fi"></a>
@@ -47,13 +47,18 @@ Mosquito apps and weather cards can tell you when conditions favour mosquitoes. 
 | 🇲🇾 Malaysia | [iDengue](https://idengue.mysa.gov.my) (Ministry of Health, CPRC) | 15 states and federal territories | dengue | daily cases; the integration builds the weekly history itself |
 | 🇸🇬 Singapore | [NEA](https://www.nea.gov.sg) weekly cases and the active dengue clusters ([data.gov.sg](https://data.gov.sg)) | the whole island, clusters as map areas | dengue | the last 7 weeks; the integration keeps adding them to its own history |
 | 🇺🇸 United States | CDC ArboNET, locally acquired dengue; CDC [NNDSS weekly tables](https://data.cdc.gov/NNDSS/NNDSS-Weekly-Data/x9gk-5huc) for West Nile virus disease | 50 states, DC, Puerto Rico, U.S. Virgin Islands, Guam, American Samoa, Northern Mariana Islands | dengue, West Nile virus | dengue: year total, the integration builds the weekly history itself; West Nile: weekly since 2022 (MMWR weeks) |
+| 🇲🇽 Mexico | Secretaría de Salud, Dirección General de Epidemiología: [Datos Abiertos Dengue](https://www.gob.mx/salud/documentos/datos-abiertos-bases-historicas-de-enfermedades-transmitidas-por-vector), read daily by the [relay](#-relay) | 32 states | dengue (confirmed cases) | weekly since 2021 (MMWR weeks of symptom onset) |
 | 🌍 World | [Global Dengue Observatory](https://globaldengueobservatory.org) (London School of Hygiene & Tropical Medicine) from WHO, PAHO and WHO SEARO reports | 85 countries and territories: Southeast and South Asia, the Americas and the Caribbean, the Pacific, parts of Africa | dengue | monthly, with the average of past seasons and the observatory's nowcast for months not reported yet |
 
 Malaysia, Singapore and the United States publish only their latest numbers, not a history. For them the level starts as *collecting data* (Singapore has enough at once) and compares the last 4 weeks with the weeks before them once 6 weeks are recorded; from the third year on it uses the median of the years before, like the other countries.
 
 **World:** one country is one region. The level compares the newest month with the average of that calendar month in past seasons. National reports reach WHO with a delay of one to four months; for the months in between the observatory publishes a nowcast, which the integration uses and marks as an estimate (`estimated: true`). Setup starts with country groups (near my home, United States & Puerto Rico, North & Central America, Caribbean, South America, East & Southeast Asia, South Asia, Pacific, Africa, all); near my home and the United States are preselected, and the next step lets you add or remove single countries. *Configure* on a world entry offers the same groups to add to the countries you already watch. Use the world source wherever there is no detailed source, and as a travel check. The Philippines and Indonesia are not in the observatory's file yet.
 
-Checked and not usable yet without a relay (no machine-readable regional data, or not reachable from everywhere): PAHO PLISA, Mexico (weekly case files of 30+ MB), Taiwan CDC, Bangladesh DGHS, Sri Lanka, Peru, Colombia, Argentina, the Philippines. Pull requests or hints for more sources are welcome.
+Checked and not usable yet (no machine-readable regional data, or not reachable from everywhere): PAHO PLISA, Taiwan CDC open data (not reachable from outside Taiwan in our tests), Bangladesh DGHS (dashboard blocked from abroad), Sri Lanka (weekly figures only as images), Peru, Colombia, Argentina, the Philippines (PDF reports). Pull requests or hints for more sources are welcome.
+
+### 📡 Relay
+
+Some sources are too big or too awkward to read on every Home Assistant: Mexico publishes one file with a row per notified case (8 MB of CSV a year, more in epidemic years). A small relay does that work once a day for everyone. It runs as a GitHub Actions workflow in this repository ([`.github/workflows/relay.yml`](https://github.com/mb26-dev/ha-mosquito-watch/blob/main/.github/workflows/relay.yml), script [`relay/mosquito_relay.py`](https://github.com/mb26-dev/ha-mosquito-watch/blob/main/relay/mosquito_relay.py)), reads only official open data and writes one small JSON file per country into the branch [`relay-data`](https://github.com/mb26-dev/ha-mosquito-watch/tree/relay-data). Home Assistant downloads only that file (`raw.githubusercontent.com`), no key, no account. If the relay has not read its source for more than 30 hours, the entry keeps its last numbers and logs a warning; after three more days Home Assistant shows a repair issue.
 
 ## ✨ Features
 
@@ -248,6 +253,7 @@ One binary sensor per region, `binary_sensor.mosquito_alert_<region>`, is on whi
 - **Brazil:** InfoDengue's `alertcity` API per municipality and disease. Weeks are the epidemiological weeks (SE) of the Ministry of Health. For the newest weeks the integration uses InfoDengue's nowcast, which corrects the reporting delay. Municipality outlines come from the IBGE API once per state and are cached.
 - **Malaysia:** the state table on the iDengue start page (cases reported that day), read every 6 hours and summed per week.
 - **Singapore:** the weekly chart on NEA's dengue page (the last seven E-weeks, Sunday to Saturday like MMWR weeks) and NEA's year total; the cluster outlines from data.gov.sg.
+- **Mexico:** the Secretaría de Salud's *Datos Abiertos Dengue* has one row per notified case of the current year (updated weekly) and an archive file per year. The relay counts confirmed cases (`ESTATUS_CASO` 2) by state of residence and MMWR week of symptom onset, for the current year and every year since 2021. Recent weeks grow as cases are confirmed, so the newest week is usually low at first. Population: INEGI census 2020.
 - **World:** the observatory's CSV (one file, about 180 kB, for every country), read every 6 hours; the GitHub copy of the observatory is the fallback.
 - **United States:** CDC's current dengue data by jurisdiction of residence, locally acquired cases only (travel-associated cases do not mean local transmission). The growth between two CDC updates counts for the week of the later one. West Nile virus disease comes from the NNDSS weekly tables on data.cdc.gov (dataset `x9gk-5huc`): one download of every state per round, the cumulative count of the year per MMWR week, of which the weekly growth is the weekly number (New York City is added to the rest of New York). The data start in 2022, so the median uses up to four years at first. To add West Nile to an existing US entry, open *Configure* and tick the disease.
 - **Weeks:** the running week is not complete and is left out; if the newest week has no data yet, the integration steps back.
@@ -259,13 +265,16 @@ One binary sensor per region, `binary_sensor.mosquito_alert_<region>`, is on whi
 ```bash
 python tests/test_surveillance.py   # Thai parser, epidemiological weeks, levels (no Home Assistant needed)
 python tests/test_sources.py        # Brazil, Malaysia, US and NNDSS parsers, MMWR weeks, own history, outlines, risk scale
+python tests/test_relay.py          # relay: Mexico's open data to weekly series per state
+python relay/mosquito_relay.py out  # run the relay locally, writes out/mx.json
 pytest tests/test_config_flow.py tests/test_setup.py   # flows and a setup of every source (pytest-homeassistant-custom-component)
 python frontend_src/build_geo.py ne_10m_admin_1_states_provinces.geojson ne_10m_admin_0_countries.geojson ne_50m_admin_0_countries.geojson   # rebuild the bundled outlines
 python frontend_src/build_geo.py background ne_50m_admin_0_countries.geojson   # only the grey background countries
+python frontend_src/build_geo.py mexico ne_10m_admin_1_states_provinces.geojson   # only the Mexican states
 (cd frontend_src && python build_icons.py)   # rebuild the card icons (frontend_src/icons)
 python frontend_src/build.py        # rebuild the card
 ```
 
 ## 📄 License
 
-MIT - see [LICENSE](LICENSE). Surveillance data © Department of Disease Control, Ministry of Public Health Thailand; InfoDengue (Fiocruz / FGV); Ministry of Health Malaysia / iDengue (MYSA); National Environment Agency Singapore (dengue clusters under the Singapore Open Data Licence); CDC ArboNET and NNDSS; Global Dengue Observatory, London School of Hygiene & Tropical Medicine (MIT licence), from WHO, PAHO and WHO SEARO reports. Country outlines, including the grey background countries, from Natural Earth (public domain). Population figures: World Bank (CC BY 4.0), INSEE, U.S. Census Bureau, Department of Provincial Administration Thailand, Department of Statistics Malaysia. Province outlines of Thailand from [thailand.json](https://github.com/apisit/thailand.json) by Apisit Toompakdee (MIT), outlines of Malaysia, the United States and the Brazilian states from [Natural Earth](https://www.naturalearthdata.com) (public domain), Brazilian municipalities from [IBGE](https://servicodados.ibge.gov.br), all simplified.
+MIT - see [LICENSE](LICENSE). Surveillance data © Department of Disease Control, Ministry of Public Health Thailand; InfoDengue (Fiocruz / FGV); Ministry of Health Malaysia / iDengue (MYSA); National Environment Agency Singapore (dengue clusters under the Singapore Open Data Licence); CDC ArboNET and NNDSS; Secretaría de Salud, Dirección General de Epidemiología (Mexico); Global Dengue Observatory, London School of Hygiene & Tropical Medicine (MIT licence), from WHO, PAHO and WHO SEARO reports. Country outlines, including the grey background countries, from Natural Earth (public domain). Population figures: World Bank (CC BY 4.0), INSEE, U.S. Census Bureau, INEGI (Mexico, census 2020), Department of Provincial Administration Thailand, Department of Statistics Malaysia. Province outlines of Thailand from [thailand.json](https://github.com/apisit/thailand.json) by Apisit Toompakdee (MIT), outlines of Malaysia, the United States, Mexico and the Brazilian states from [Natural Earth](https://www.naturalearthdata.com) (public domain), Brazilian municipalities from [IBGE](https://servicodados.ibge.gov.br), all simplified.

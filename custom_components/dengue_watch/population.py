@@ -12,6 +12,7 @@ Sources (see the README):
 - Malaysian states: Department of Statistics Malaysia (OpenDOSM population_state), 2023;
   Kuala Lumpur includes Putrajaya, as on iDengue.
 - Singapore: World Bank 2024 (as above).
+- Mexican states: INEGI, Censo de Población y Vivienda 2020 (population on 15 March 2020).
 - Brazilian municipalities: not bundled; InfoDengue sends the population (IBGE) with every answer.
 
 Risk scale (cases per 100,000 inhabitants in 4 weeks, or in the month for the world source):
@@ -64,6 +65,13 @@ POPULATION: dict[str, dict[str, int]] = {
         "sarawak": 2509500, "selangor": 7205300, "terengganu": 1209400, "kuala_lumpur": 2117800, "labuan": 99500,
     },
     "SG": {"singapore": 6036860},
+    "MX": {
+        "01": 1425607, "02": 3769020, "03": 798447, "04": 928363, "05": 3146771, "06": 731391, "07": 5543828,
+        "08": 3741869, "09": 9209944, "10": 1832650, "11": 6166934, "12": 3540685, "13": 3082841, "14": 8348151,
+        "15": 16992418, "16": 4748846, "17": 1971520, "18": 1235456, "19": 5784442, "20": 4132148, "21": 6583278,
+        "22": 2368467, "23": 1857985, "24": 2822255, "25": 3026943, "26": 2944840, "27": 2402598, "28": 3527735,
+        "29": 1342977, "30": 8062579, "31": 2320898, "32": 1622138,
+    },
     "XW": {
         "ABW": 107995, "AFG": 42647492, "ARG": 45696159, "ATG": 93772, "AUS": 27194286, "BFA": 23548781,
         "BGD": 173562364, "BHS": 401283, "BLZ": 417072, "BOL": 12413315, "BRA": 211998573, "BRB": 282467,

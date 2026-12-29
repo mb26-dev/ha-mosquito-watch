@@ -1,10 +1,10 @@
 /* Mosquito Watch card - mosquito-borne diseases per region from national surveillance data.
  * Ships with the Mosquito Watch integration and finds its sensors on its own.
  * Region outlines come from the integration (/api/dengue_watch/geo/<country>): Thailand from
- * thailand.json by Apisit Toompakdee (MIT), Malaysia, United States and Brazilian states from
+ * thailand.json by Apisit Toompakdee (MIT), Malaysia, United States, Mexico and Brazilian states from
  * Natural Earth (public domain), Brazilian municipalities from IBGE, the world map and Singapore
  * from Natural Earth admin 0, Singapore dengue clusters from NEA (data.gov.sg). */
-const MW_VERSION = "0.6.0";
+const MW_VERSION = "0.7.0";
 const MW_ICON = "/*__ICON__*/";
 const IC = /*__ICONS__*/{}; // small icons of the card (frontend_src/icons)
 const SEASON_ICON = { off_season: "season_off", in_season: "season_in", peak_season: "season_peak" };
@@ -34,7 +34,7 @@ const I18N = {
     trip: "Trip check", tripSet: "Trip destination", tripOn: "Trip destination ✓", tripNow: "now", tripMonth: "in {m}",
     clusters: "Dengue clusters", clusterCases: "{n} cases in {c} clusters", nearest: "nearest {km} km · {loc}",
     risk: "Risk", usualMode: "vs. usual", per100k: "per 100,000", rateLine: "{r} per 100,000 in 4 weeks", rateLineM: "{r} per 100,000 last month", riskLvl: { low: "Low", moderate: "Moderate", high: "High", very_high: "Very high"}, noPop: "no population figure",
-    country: { TH: "Thailand", BR: "Brazil", MY: "Malaysia", SG: "Singapore", US: "United States", XW: "World" },
+    country: { TH: "Thailand", BR: "Brazil", MY: "Malaysia", SG: "Singapore", US: "United States", MX: "Mexico", XW: "World" },
   },
   de: {
     local: "Brut-Prognose hier", ol: { low: "niedrig", moderate: "mittel", high: "hoch" }, rain7: "{r} mm Regen in 7 Tagen",
@@ -51,7 +51,7 @@ const I18N = {
     trip: "Reise-Check", tripSet: "Als Reiseziel", tripOn: "Reiseziel ✓", tripNow: "jetzt", tripMonth: "im {m}",
     clusters: "Dengue-Cluster", clusterCases: "{n} Fälle in {c} Clustern", nearest: "nächstes {km} km · {loc}",
     risk: "Risiko", usualMode: "vs. üblich", per100k: "pro 100.000", rateLine: "{r} pro 100.000 in 4 Wochen", rateLineM: "{r} pro 100.000 im letzten Monat", riskLvl: { low: "Niedrig", moderate: "Mäßig", high: "Hoch", very_high: "Sehr hoch"}, noPop: "keine Einwohnerzahl",
-    country: { TH: "Thailand", BR: "Brasilien", MY: "Malaysia", SG: "Singapur", US: "USA", XW: "Welt" },
+    country: { TH: "Thailand", BR: "Brasilien", MY: "Malaysia", SG: "Singapur", US: "USA", MX: "Mexiko", XW: "Welt" },
   },
   th: {
     local: "แนวโน้มยุงเพาะพันธุ์ในพื้นที่", ol: { low: "ต่ำ", moderate: "ปานกลาง", high: "สูง" }, rain7: "ฝน {r} มม. ใน 7 วัน",
@@ -68,7 +68,7 @@ const I18N = {
     trip: "ตรวจสอบการเดินทาง", tripSet: "ตั้งเป็นจุดหมาย", tripOn: "จุดหมาย ✓", tripNow: "ตอนนี้", tripMonth: "ใน{m}",
     clusters: "กลุ่มผู้ป่วยไข้เลือดออก", clusterCases: "{n} รายใน {c} กลุ่ม", nearest: "ใกล้สุด {km} กม. · {loc}",
     risk: "ความเสี่ยง", usualMode: "เทียบปกติ", per100k: "ต่อแสนคน", rateLine: "{r} ต่อแสนคน ใน 4 สัปดาห์", rateLineM: "{r} ต่อแสนคน เดือนล่าสุด", riskLvl: { low: "ต่ำ", moderate: "ปานกลาง", high: "สูง", very_high: "สูงมาก"}, noPop: "ไม่มีข้อมูลประชากร",
-    country: { TH: "ไทย", BR: "บราซิล", MY: "มาเลเซีย", SG: "สิงคโปร์", US: "สหรัฐอเมริกา", XW: "ทั่วโลก" },
+    country: { TH: "ไทย", BR: "บราซิล", MY: "มาเลเซีย", SG: "สิงคโปร์", US: "สหรัฐอเมริกา", MX: "เม็กซิโก", XW: "ทั่วโลก" },
   },
   pt: {
     local: "Previsão de criadouros aqui", ol: { low: "baixa", moderate: "moderada", high: "alta" }, rain7: "{r} mm de chuva em 7 dias",
@@ -85,7 +85,7 @@ const I18N = {
     trip: "Verificação de viagem", tripSet: "Destino da viagem", tripOn: "Destino ✓", tripNow: "agora", tripMonth: "em {m}",
     clusters: "Focos de dengue", clusterCases: "{n} casos em {c} focos", nearest: "mais próximo {km} km · {loc}",
     risk: "Risco", usualMode: "vs. usual", per100k: "por 100 mil", rateLine: "{r} por 100 mil em 4 semanas", rateLineM: "{r} por 100 mil no último mês", riskLvl: { low: "Baixo", moderate: "Moderado", high: "Alto", very_high: "Muito alto"}, noPop: "sem dado de população",
-    country: { TH: "Tailândia", BR: "Brasil", MY: "Malásia", SG: "Singapura", US: "Estados Unidos", XW: "Mundo" },
+    country: { TH: "Tailândia", BR: "Brasil", MY: "Malásia", SG: "Singapura", US: "Estados Unidos", MX: "México", XW: "Mundo" },
   },
   ms: {
     local: "Ramalan pembiakan di sini", ol: { low: "rendah", moderate: "sederhana", high: "tinggi" }, rain7: "{r} mm hujan dalam 7 hari",
@@ -102,7 +102,7 @@ const I18N = {
     trip: "Semakan perjalanan", tripSet: "Jadikan destinasi", tripOn: "Destinasi ✓", tripNow: "kini", tripMonth: "pada {m}",
     clusters: "Kluster denggi", clusterCases: "{n} kes dalam {c} kluster", nearest: "terdekat {km} km · {loc}",
     risk: "Risiko", usualMode: "vs. biasa", per100k: "setiap 100,000", rateLine: "{r} setiap 100,000 dalam 4 minggu", rateLineM: "{r} setiap 100,000 bulan lepas", riskLvl: { low: "Rendah", moderate: "Sederhana", high: "Tinggi", very_high: "Sangat tinggi"}, noPop: "tiada angka penduduk",
-    country: { TH: "Thailand", BR: "Brazil", MY: "Malaysia", SG: "Singapura", US: "Amerika Syarikat", XW: "Dunia" },
+    country: { TH: "Thailand", BR: "Brazil", MY: "Malaysia", SG: "Singapura", US: "Amerika Syarikat", MX: "Mexico", XW: "Dunia" },
   },
   es: {
     local: "Pronóstico de criaderos aquí", ol: { low: "bajo", moderate: "moderado", high: "alto" }, rain7: "{r} mm de lluvia en 7 días",
@@ -119,7 +119,7 @@ const I18N = {
     trip: "Comprobación de viaje", tripSet: "Destino del viaje", tripOn: "Destino ✓", tripNow: "ahora", tripMonth: "en {m}",
     clusters: "Focos de dengue", clusterCases: "{n} casos en {c} focos", nearest: "más cercano {km} km · {loc}",
     risk: "Riesgo", usualMode: "vs. habitual", per100k: "por 100.000", rateLine: "{r} por 100.000 en 4 semanas", rateLineM: "{r} por 100.000 el último mes", riskLvl: { low: "Bajo", moderate: "Moderado", high: "Alto", very_high: "Muy alto"}, noPop: "sin dato de población",
-    country: { TH: "Tailandia", BR: "Brasil", MY: "Malasia", SG: "Singapur", US: "Estados Unidos", XW: "Mundo" },
+    country: { TH: "Tailandia", BR: "Brasil", MY: "Malasia", SG: "Singapur", US: "Estados Unidos", MX: "México", XW: "Mundo" },
   },
   it: {
     local: "Previsione di riproduzione qui", ol: { low: "bassa", moderate: "moderata", high: "alta" }, rain7: "{r} mm di pioggia in 7 giorni",
@@ -136,7 +136,7 @@ const I18N = {
     trip: "Controllo viaggio", tripSet: "Imposta come meta", tripOn: "Meta ✓", tripNow: "ora", tripMonth: "a {m}",
     clusters: "Focolai di dengue", clusterCases: "{n} casi in {c} focolai", nearest: "più vicino {km} km · {loc}",
     risk: "Rischio", usualMode: "vs. di solito", per100k: "per 100.000", rateLine: "{r} per 100.000 in 4 settimane", rateLineM: "{r} per 100.000 nell'ultimo mese", riskLvl: { low: "Basso", moderate: "Moderato", high: "Alto", very_high: "Molto alto" }, noPop: "nessun dato sulla popolazione",
-    country: { TH: "Thailandia", BR: "Brasile", MY: "Malaysia", SG: "Singapore", US: "Stati Uniti", XW: "Mondo" },
+    country: { TH: "Thailandia", BR: "Brasile", MY: "Malaysia", SG: "Singapore", US: "Stati Uniti", MX: "Messico", XW: "Mondo" },
   },
   fr: {
     local: "Prévision de reproduction ici", ol: { low: "faible", moderate: "modérée", high: "forte" }, rain7: "{r} mm de pluie en 7 jours",
@@ -153,7 +153,7 @@ const I18N = {
     trip: "Vérification de voyage", tripSet: "Choisir comme destination", tripOn: "Destination ✓", tripNow: "maintenant", tripMonth: "en {m}",
     clusters: "Foyers de dengue", clusterCases: "{n} cas dans {c} foyers", nearest: "le plus proche {km} km · {loc}",
     risk: "Risque", usualMode: "vs. habituel", per100k: "pour 100 000", rateLine: "{r} pour 100 000 en 4 semaines", rateLineM: "{r} pour 100 000 le mois dernier", riskLvl: { low: "Faible", moderate: "Modéré", high: "Élevé", very_high: "Très élevé" }, noPop: "pas de chiffre de population",
-    country: { TH: "Thaïlande", BR: "Brésil", MY: "Malaisie", SG: "Singapour", US: "États-Unis", XW: "Monde" },
+    country: { TH: "Thaïlande", BR: "Brésil", MY: "Malaisie", SG: "Singapour", US: "États-Unis", MX: "Mexique", XW: "Monde" },
   },
 };
 const DIS_NAME = {
@@ -225,7 +225,7 @@ function inside(g, pt, id) {
 const OL_COLOR = { low: "#4caf50", moderate: "#ffc107", high: "#f44336" };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const word = (v) => String(v ?? "").replace(/[^A-Za-z0-9_:.-]/g, "");
-const COUNTRIES = ["TH", "BR", "MY", "SG", "US", "XW"];
+const COUNTRIES = ["TH", "BR", "MY", "SG", "US", "MX", "XW"];
 function regionName(lang, iso2, fallback) {
   const code = word(iso2).toUpperCase();
   if (code.length !== 2 || typeof Intl === "undefined" || !Intl.DisplayNames) return fallback;
